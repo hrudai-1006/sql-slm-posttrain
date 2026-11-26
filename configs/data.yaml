@@ -1,0 +1,12 @@
+seed: 42
+num_train_dbs: 120
+num_val_dbs: 12
+num_test_dbs: 40
+examples_per_db_train: 500
+examples_per_db_val: 50
+examples_per_db_test: 25
+row_cap: 1000
+timeout_sec: 2.0
+dedup_jaccard: 0.85
+max_train_examples: 5000
+min_train_examples: 2500

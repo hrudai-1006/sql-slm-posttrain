@@ -1,0 +1,14 @@
+base_checkpoint: checkpoints/sft_adapter
+output_dir: checkpoints/grpo_adapter
+max_seq_length: 2048
+num_generations: 8
+learning_rate: 5.0e-6
+num_train_epochs: 1
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 8
+kl_beta: 0.04
+max_prompt_length: 1536
+max_completion_length: 256
+logging_steps: 5
+save_steps: 100
+seed: 42

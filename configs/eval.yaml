@@ -1,0 +1,16 @@
+test_path: data/test.jsonl
+variants:
+  - name: base
+    backend: transformers
+    model: Qwen/Qwen3-1.7B
+  - name: sft
+    backend: transformers
+    model: checkpoints/sft_merged
+  - name: sft_grpo
+    backend: transformers
+    model: checkpoints/grpo_merged
+  - name: frontier
+    backend: openai
+    model: ${FRONTIER_MODEL_NAME}
+bootstrap_samples: 1000
+seed: 42
