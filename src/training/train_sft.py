@@ -1,5 +1,4 @@
 """QLoRA SFT training via Unsloth/TRL."""
-
 from __future__ import annotations
 
 import argparse
@@ -30,7 +29,6 @@ def dry_run(cfg, data_path="data/train_sft.jsonl"):
     model_name = cfg["base_model"]
     print(f"[dry-run] loading tokenizer {model_name}")
     tok = AutoTokenizer.from_pretrained(model_name)
-    # format 5 samples
     import json
 
     rows = []
@@ -42,12 +40,10 @@ def dry_run(cfg, data_path="data/train_sft.jsonl"):
     for r in rows:
         msgs = build_chat_messages(r["schema_ddl"], r["sample_rows"], r["question"])
         text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
-        # append gold sql
         text += "<sql>" + r["sql"] + "</sql>"
         enc = tok(text, return_tensors="pt")
         print("sample tokens:", enc["input_ids"].shape[1])
     print("[dry-run] tokenizer + prompt formatting OK")
-    # reward I/O sanity
     from src.verifiers.rewards import format_reward
 
     print("format_reward:", format_reward(["<sql>SELECT 1</sql>"]))
@@ -64,46 +60,49 @@ def main():
     set_seed(cfg.get("seed", 42))
     if args.dry_run:
         sys.exit(dry_run(cfg, args.data))
-    if not torch.cuda.is_available():
-        print("CUDA not available. Run on GPU. Exiting.")
+
+    use_cuda = torch.cuda.is_available()
+    use_mps = (not use_cuda) and torch.backends.mps.is_available()
+    if not use_cuda and not use_mps:
+        print("No GPU available. Exiting.")
         sys.exit(1)
-    # Full training
-    try:
-        from unsloth import FastLanguageModel
 
-        model, tokenizer = FastLanguageModel.from_pretrained(
-            model_name=cfg["base_model"],
-            max_seq_length=cfg["max_seq_length"],
-            load_in_4bit=True,
-        )
-        model = FastLanguageModel.get_peft_model(
-            model,
-            r=cfg["lora_r"],
-            target_modules=cfg["target_modules"],
-            lora_alpha=cfg["lora_alpha"],
-            lora_dropout=cfg["lora_dropout"],
-            bias="none",
-            use_gradient_checkpointing="unsloth",
-        )
-    except Exception as e:
-        print("Unsloth unavailable, falling back:", e)
+    if use_mps:
         from peft import LoraConfig, get_peft_model
-        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)
         tokenizer = AutoTokenizer.from_pretrained(cfg["base_model"])
-        model = AutoModelForCausalLM.from_pretrained(
-            cfg["base_model"], quantization_config=bnb, device_map="auto"
-        )
-        lora = LoraConfig(
-            r=cfg["lora_r"],
-            lora_alpha=cfg["lora_alpha"],
-            target_modules=cfg["target_modules"],
-            lora_dropout=cfg["lora_dropout"],
-            bias="none",
-            task_type="CAUSAL_LM",
-        )
+        model = AutoModelForCausalLM.from_pretrained(cfg["base_model"], dtype=torch.float16, device_map="mps")
+        lora = LoraConfig(r=cfg["lora_r"], lora_alpha=cfg["lora_alpha"], target_modules=cfg["target_modules"], lora_dropout=cfg["lora_dropout"], bias="none", task_type="CAUSAL_LM")
         model = get_peft_model(model, lora)
+    else:
+        try:
+            from unsloth import FastLanguageModel
+
+            model, tokenizer = FastLanguageModel.from_pretrained(
+                model_name=cfg["base_model"],
+                max_seq_length=cfg["max_seq_length"],
+                load_in_4bit=True,
+            )
+            model = FastLanguageModel.get_peft_model(
+                model,
+                r=cfg["lora_r"],
+                target_modules=cfg["target_modules"],
+                lora_alpha=cfg["lora_alpha"],
+                lora_dropout=cfg["lora_dropout"],
+                bias="none",
+                use_gradient_checkpointing="unsloth",
+            )
+        except Exception as e:
+            print("Unsloth unavailable, falling back:", e)
+            from peft import LoraConfig, get_peft_model
+            from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+            bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)
+            tokenizer = AutoTokenizer.from_pretrained(cfg["base_model"])
+            model = AutoModelForCausalLM.from_pretrained(cfg["base_model"], quantization_config=bnb, device_map="auto")
+            lora = LoraConfig(r=cfg["lora_r"], lora_alpha=cfg["lora_alpha"], target_modules=cfg["target_modules"], lora_dropout=cfg["lora_dropout"], bias="none", task_type="CAUSAL_LM")
+            model = get_peft_model(model, lora)
 
     from datasets import load_dataset
     from trl import SFTConfig, SFTTrainer
@@ -119,8 +118,12 @@ def main():
     ds = load_dataset("json", data_files=args.data, split="train")
     ds = ds.map(format_example)
 
-    bf16 = torch.cuda.is_bf16_supported()
-    fp16 = not bf16
+    if use_mps:
+        bf16 = False
+        fp16 = False
+    else:
+        bf16 = torch.cuda.is_bf16_supported()
+        fp16 = not bf16
     sft_cfg = SFTConfig(
         output_dir=cfg["output_dir"],
         num_train_epochs=cfg["num_train_epochs"],
@@ -137,13 +140,12 @@ def main():
         fp16=fp16,
         seed=cfg["seed"],
         dataset_text_field="text",
-        max_seq_length=cfg["max_seq_length"],
+        max_length=cfg["max_seq_length"],
     )
-    trainer = SFTTrainer(model=model, tokenizer=tokenizer, train_dataset=ds, args=sft_cfg)
+    trainer = SFTTrainer(model=model, processing_class=tokenizer, train_dataset=ds, args=sft_cfg)
     trainer.train()
     trainer.save_model(cfg["output_dir"])
     tokenizer.save_pretrained(cfg["output_dir"])
-    # log metrics
     os.makedirs("reports", exist_ok=True)
     metrics = trainer.state.log_history
     with open("reports/sft_train_metrics.json", "w") as f:

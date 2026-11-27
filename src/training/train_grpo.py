@@ -1,5 +1,4 @@
 """Verifier-driven GRPO training."""
-
 from __future__ import annotations
 
 import argparse
@@ -35,11 +34,11 @@ def dry_run(cfg, data_path="data/train_grpo.jsonl"):
     from src.prompts import build_chat_messages
 
     model_name = cfg.get("base_checkpoint", "Qwen/Qwen3-1.7B")
-    # if checkpoint path not exists, use base model name from sft config? default
     if not os.path.exists(model_name):
         model_name = "Qwen/Qwen3-1.7B"
     print(f"[dry-run] loading tokenizer {model_name}")
     tok = AutoTokenizer.from_pretrained(model_name)
+    import json
 
     rows = []
     with open(data_path) as f:
@@ -51,7 +50,6 @@ def dry_run(cfg, data_path="data/train_grpo.jsonl"):
         msgs = build_chat_messages(r["schema_ddl"], r["sample_rows"], r["question"])
         text = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True)
         print("prompt tokens:", len(tok(text)["input_ids"]))
-    # reward I/O
     rr = format_reward(["<sql>SELECT 1</sql>"])
     print("format_reward:", rr)
     print("[dry-run] GRPO prompt + reward I/O OK")
@@ -68,60 +66,43 @@ def main():
     set_seed(cfg.get("seed", 42))
     if args.dry_run:
         sys.exit(dry_run(cfg, args.data))
-    if not torch.cuda.is_available():
-        print("CUDA not available. Run on GPU. Exiting.")
+
+    use_cuda = torch.cuda.is_available()
+    use_mps = (not use_cuda) and torch.backends.mps.is_available()
+    if not use_cuda and not use_mps:
+        print("No GPU available. Exiting.")
         sys.exit(1)
 
-    try:
-        from unsloth import FastLanguageModel
-
-        model, tokenizer = FastLanguageModel.from_pretrained(
-            model_name=cfg["base_checkpoint"],
-            max_seq_length=cfg["max_seq_length"],
-            load_in_4bit=True,
-        )
-        model = FastLanguageModel.get_peft_model(
-            model,
-            r=16,
-            target_modules=[
-                "q_proj",
-                "k_proj",
-                "v_proj",
-                "o_proj",
-                "gate_proj",
-                "up_proj",
-                "down_proj",
-            ],
-            lora_alpha=32,
-            lora_dropout=0.05,
-            bias="none",
-            use_gradient_checkpointing="unsloth",
-        )
-    except Exception as e:
-        print("Unsloth fallback:", e)
+    if use_mps:
         from peft import LoraConfig, get_peft_model
-        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
-        bnb = BitsAndBytesConfig(load_in_4bit=True)
-        tokenizer = AutoTokenizer.from_pretrained(cfg["base_checkpoint"])
-        model = AutoModelForCausalLM.from_pretrained(
-            cfg["base_checkpoint"], quantization_config=bnb, device_map="auto"
-        )
-        lora = LoraConfig(
-            r=16,
-            lora_alpha=32,
-            target_modules=[
-                "q_proj",
-                "k_proj",
-                "v_proj",
-                "o_proj",
-                "gate_proj",
-                "up_proj",
-                "down_proj",
-            ],
-            task_type="CAUSAL_LM",
-        )
+        # load from sft adapter dir if exists else base
+        base = cfg["base_checkpoint"] if os.path.exists(cfg["base_checkpoint"]) else "Qwen/Qwen3-1.7B"
+        tokenizer = AutoTokenizer.from_pretrained(base)
+        model = AutoModelForCausalLM.from_pretrained(base, dtype=torch.float16, device_map="mps")
+        lora = LoraConfig(r=16, lora_alpha=32, target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"], lora_dropout=0.05, bias="none", task_type="CAUSAL_LM")
         model = get_peft_model(model, lora)
+    else:
+        try:
+            from unsloth import FastLanguageModel
+
+            model, tokenizer = FastLanguageModel.from_pretrained(
+                model_name=cfg["base_checkpoint"],
+                max_seq_length=cfg["max_seq_length"],
+                load_in_4bit=True,
+            )
+            model = FastLanguageModel.get_peft_model(model, r=16, target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"], lora_alpha=32, lora_dropout=0.05, bias="none", use_gradient_checkpointing="unsloth")
+        except Exception as e:
+            print("Unsloth fallback:", e)
+            from peft import LoraConfig, get_peft_model
+            from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+            bnb = BitsAndBytesConfig(load_in_4bit=True)
+            tokenizer = AutoTokenizer.from_pretrained(cfg["base_checkpoint"])
+            model = AutoModelForCausalLM.from_pretrained(cfg["base_checkpoint"], quantization_config=bnb, device_map="auto")
+            lora = LoraConfig(r=16, lora_alpha=32, target_modules=["q_proj","k_proj","v_proj","o_proj","gate_proj","up_proj","down_proj"], task_type="CAUSAL_LM")
+            model = get_peft_model(model, lora)
 
     from datasets import load_dataset
     from trl import GRPOConfig, GRPOTrainer
@@ -157,14 +138,9 @@ def main():
     )
     trainer = GRPOTrainer(
         model=model,
-        tokenizer=tokenizer,
+        processing_class=tokenizer,
         train_dataset=ds,
-        reward_funcs=[
-            format_reward,
-            syntax_and_safety_reward,
-            schema_reward,
-            execution_accuracy_reward,
-        ],
+        reward_funcs=[format_reward, syntax_and_safety_reward, schema_reward, execution_accuracy_reward],
         args=grpo_cfg,
     )
     trainer.train()

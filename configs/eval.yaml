@@ -11,6 +11,6 @@ variants:
     model: checkpoints/grpo_merged
   - name: frontier
     backend: openai
-    model: ${FRONTIER_MODEL_NAME}
+    model: mistralai/mistral-large-4-1t-a52b
 bootstrap_samples: 1000
 seed: 42
