@@ -6,7 +6,8 @@ image = modal.Image.debian_slim().pip_install("torch", "transformers", "trl", "p
 
 @app.function(gpu="A100", image=image, timeout=86400)
 def train():
-    import subprocess, os
+    import os
+    import subprocess
     os.chdir("/root/sql-slm-posttrain")
     subprocess.run(["bash", "scripts/run_gpu_train.sh"], check=True)
     subprocess.run(["python", "-m", "src.evals.run_eval", "--config", "configs/eval.yaml"], check=True)

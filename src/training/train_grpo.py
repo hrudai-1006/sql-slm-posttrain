@@ -130,11 +130,11 @@ def main():
         learning_rate=cfg["learning_rate"],
         num_generations=cfg["num_generations"],
         beta=cfg["kl_beta"],
-        max_prompt_length=cfg["max_prompt_length"],
         max_completion_length=cfg["max_completion_length"],
         logging_steps=cfg["logging_steps"],
         save_steps=cfg["save_steps"],
         seed=cfg["seed"],
+        max_steps=cfg.get("max_steps"),
     )
     trainer = GRPOTrainer(
         model=model,
