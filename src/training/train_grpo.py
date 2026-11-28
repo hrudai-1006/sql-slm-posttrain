@@ -134,7 +134,7 @@ def main():
         logging_steps=cfg["logging_steps"],
         save_steps=cfg["save_steps"],
         seed=cfg["seed"],
-        max_steps=cfg.get("max_steps"),
+        max_steps=cfg.get("max_steps", -1),
     )
     trainer = GRPOTrainer(
         model=model,

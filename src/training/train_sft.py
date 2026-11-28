@@ -136,7 +136,7 @@ def main():
         save_steps=cfg["save_steps"],
         eval_steps=cfg["eval_steps"],
         max_grad_norm=cfg["max_grad_norm"],
-        max_steps=cfg.get("max_steps"),
+        max_steps=cfg.get("max_steps", -1),
         bf16=bf16,
         fp16=fp16,
         seed=cfg["seed"],
