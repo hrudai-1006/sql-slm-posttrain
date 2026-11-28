@@ -66,11 +66,13 @@ def is_read_only(sql: str) -> bool:
     if len(stmts) != 1 or stmts[0] is None:
         return False
     root = stmts[0]
+    mutating_types = [exp.Insert, exp.Update, exp.Delete, exp.Drop, exp.Alter, exp.Create, exp.Pragma]
+    for name in ("Attach", "Detach"):
+        t = getattr(exp, name, None)
+        if t is not None:
+            mutating_types.append(t)
     for node in root.walk():
-        if isinstance(
-            node,
-            exp.Insert | exp.Update | exp.Delete | exp.Drop | exp.Alter | exp.Create | exp.Pragma | exp.Attach | exp.Detach,
-        ):
+        if isinstance(node, tuple(mutating_types)):
             return False
     return True
 
