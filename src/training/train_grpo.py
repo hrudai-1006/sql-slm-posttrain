@@ -123,8 +123,16 @@ def train_grpo_loop(cfg: dict, data_path: str, device: str, metrics_out: str = "
         raise FileNotFoundError(
             f"Base/merged checkpoint not found at {base_ckpt}. Run merge_export.py first!"
         )
-    dtype_name = cfg.get("dtype", "bfloat16")
-    dtype = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}[dtype_name]
+    dtype_name = cfg.get("dtype", "auto")
+    if dtype_name == "auto":
+        if device == "cuda":
+            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+            dtype_name = "bfloat16" if dtype == torch.bfloat16 else "float16"
+        else:
+            dtype = torch.bfloat16
+            dtype_name = "bfloat16"
+    else:
+        dtype = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}[dtype_name]
     max_prompt_len = int(cfg.get("max_prompt_length", 1024))
     max_new_tokens = int(cfg.get("max_completion_length", 128))
     num_gen = int(cfg.get("num_generations", 4))
@@ -133,6 +141,7 @@ def train_grpo_loop(cfg: dict, data_path: str, device: str, metrics_out: str = "
     temperature = float(cfg.get("temperature", 0.8))
     top_p = float(cfg.get("top_p", 0.95))
     max_steps = int(cfg.get("max_steps", 40))
+    target_active_updates = int(cfg.get("target_active_updates", 0))
     grad_accum = int(cfg.get("gradient_accumulation_steps", 2))
     max_grad_norm = float(cfg.get("max_grad_norm", 1.0))
 
@@ -182,6 +191,7 @@ def train_grpo_loop(cfg: dict, data_path: str, device: str, metrics_out: str = "
     log_history: list[dict] = []
     t_start = time.time()
     skipped_zero_var = 0
+    active_updates = 0
     optimizer.zero_grad()
     accum_count = 0
     prompt_cursor = 0
@@ -295,10 +305,11 @@ def train_grpo_loop(cfg: dict, data_path: str, device: str, metrics_out: str = "
                     torch.mps.empty_cache()
 
             accum_count += 1
+            active_updates += 1
             entry["loss"] = round(sum(seq_losses_val) / max(1, len(seq_losses_val)), 4)
             entry["kl"] = round(sum(seq_kls) / max(1, len(seq_kls)), 4)
             entry["updated"] = True
-            if accum_count >= grad_accum or step == max_steps:
+            if accum_count >= grad_accum or step == max_steps or (target_active_updates and active_updates >= target_active_updates):
                 torch.nn.utils.clip_grad_norm_(trainable, max_grad_norm)
                 optimizer.step()
                 optimizer.zero_grad()
@@ -313,11 +324,14 @@ def train_grpo_loop(cfg: dict, data_path: str, device: str, metrics_out: str = "
             elapsed = (time.time() - t_start) / 60.0
             eta = (elapsed / step) * (max_steps - step)
             print(
-                f"[GRPO {step}/{max_steps}] r={rstats['reward_mean']:.3f} (std={std_r:.2f}) "
+                f"[GRPO {step}/{max_steps} | active={active_updates}] r={rstats['reward_mean']:.3f} (std={std_r:.2f}) "
                 f"ex={rstats['ex_rate']*100:.0f}% sch={rstats['sch_rate']*100:.0f}% "
                 f"kl={entry['kl']:.4f} elapsed={elapsed:.1f}m eta={eta:.1f}m",
                 flush=True,
             )
+        if target_active_updates and active_updates >= target_active_updates:
+            print(f"Reached target_active_updates={target_active_updates} at step {step}.", flush=True)
+            break
 
     model.save_pretrained(out_dir)
     tok.save_pretrained(out_dir)

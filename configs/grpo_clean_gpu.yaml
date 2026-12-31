@@ -1,9 +1,9 @@
 base_checkpoint: checkpoints/sft_clean_merged
 train_data: data/spider_train_grpo_clean.jsonl
 output_dir: checkpoints/grpo_clean_adapter
-dtype: bfloat16
-max_prompt_length: 1200
-max_completion_length: 140
+dtype: auto
+max_prompt_length: 1100
+max_completion_length: 128
 num_generations: 6
 temperature: 0.9
 top_p: 0.95
@@ -12,9 +12,10 @@ lora_r: 16
 lora_alpha: 32
 lora_dropout: 0.0
 target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-learning_rate: 1.0e-5
+learning_rate: 8.0e-6
 gradient_accumulation_steps: 4
 max_grad_norm: 1.0
-max_steps: 160
-logging_steps: 10
+max_steps: 180
+target_active_updates: 80
+logging_steps: 5
 seed: 42

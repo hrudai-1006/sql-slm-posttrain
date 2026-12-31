@@ -79,7 +79,7 @@ def gen_transformers(
 
     if torch.cuda.is_available():
         device = "cuda"
-        dtype = torch.bfloat16
+        dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     elif torch.backends.mps.is_available():
         device = "mps"
         dtype = torch.bfloat16

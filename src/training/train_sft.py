@@ -1,8 +1,8 @@
-"""Completion-only LoRA SFT training (MPS-optimized + CUDA/Unsloth support).
+"""Completion-only LoRA SFT training (batched CUDA + MPS memory-safe support).
 
 Trains strictly on assistant completion tokens (<sql>...</sql><|im_end|>), masking
-all prompt tokens with -100, and computes lm_head ONLY on masked completion positions
-for ~1.6-2x faster training and lower memory on Apple Silicon MPS.
+prompt and padding tokens with -100, and computes lm_head ONLY on completion positions.
+Supports auto precision selection (float16 on Turing/T4, bfloat16 on Ampere+/L4/A100/MPS).
 """
 
 from __future__ import annotations
@@ -43,6 +43,19 @@ def load_jsonl(path: str) -> list[dict]:
     return rows
 
 
+def resolve_dtype(dtype_name: str, device: str) -> tuple[torch.dtype, str]:
+    if dtype_name == "auto":
+        if device == "cuda":
+            if torch.cuda.is_bf16_supported():
+                return torch.bfloat16, "bfloat16"
+            return torch.float16, "float16"
+        if device == "mps":
+            return torch.bfloat16, "bfloat16"
+        return torch.float32, "float32"
+    mapping = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
+    return mapping[dtype_name], dtype_name
+
+
 def tokenize_pair(tokenizer, ex: dict, max_seq_length: int, enable_thinking: bool = False):
     prompt = render_chat_prompt(
         tokenizer,
@@ -55,7 +68,6 @@ def tokenize_pair(tokenizer, ex: dict, max_seq_length: int, enable_thinking: boo
     prompt_ids = tokenizer(prompt, add_special_tokens=False)["input_ids"]
     comp_ids = tokenizer(completion, add_special_tokens=False)["input_ids"]
     if len(prompt_ids) + len(comp_ids) > max_seq_length:
-        # Keep the full completion and trim the middle/sample-rows tail of oversized prompts only if necessary.
         return None
     input_ids = prompt_ids + comp_ids
     labels = [-100] * len(prompt_ids) + comp_ids
@@ -70,8 +82,7 @@ def dry_run(cfg: dict, data_path: str) -> int:
     model_name = cfg["base_model"]
     print(f"[dry-run] loading tokenizer {model_name}")
     tok = AutoTokenizer.from_pretrained(model_name)
-    rows = load_jsonl(data_path)[:5]
-    for r in rows:
+    for r in load_jsonl(data_path)[:5]:
         item = tokenize_pair(tok, r, cfg.get("max_seq_length", 1536))
         if item is None:
             print("sample skipped (too long)")
@@ -84,12 +95,34 @@ def dry_run(cfg: dict, data_path: str) -> int:
     return 0
 
 
-def _compute_completion_only_loss(peft_model, input_ids: torch.Tensor, labels: torch.Tensor) -> torch.Tensor:
-    """Compute cross-entropy strictly on non-masked completion tokens without allocating full (B, L, V) logits."""
-    # Unwrap PEFT -> causal LM -> transformer backbone + lm_head.
+def _collate_batch(
+    items: list[tuple[list[int], list[int]]],
+    pad_id: int,
+    device: str,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    max_len = max(len(inp) for inp, _ in items)
+    bs = len(items)
+    input_ids = torch.full((bs, max_len), pad_id, dtype=torch.long)
+    attn_mask = torch.zeros((bs, max_len), dtype=torch.long)
+    labels = torch.full((bs, max_len), -100, dtype=torch.long)
+    for i, (inp, lbl) in enumerate(items):
+        n = len(inp)
+        input_ids[i, :n] = torch.tensor(inp, dtype=torch.long)
+        attn_mask[i, :n] = 1
+        labels[i, :n] = torch.tensor(lbl, dtype=torch.long)
+    return input_ids.to(device), attn_mask.to(device), labels.to(device)
+
+
+def _compute_completion_only_loss(
+    peft_model,
+    input_ids: torch.Tensor,
+    attention_mask: torch.Tensor,
+    labels: torch.Tensor,
+) -> torch.Tensor:
+    """Compute cross-entropy strictly on non-masked completion tokens."""
     causal_lm = peft_model.base_model.model if hasattr(peft_model, "base_model") else peft_model
     backbone = causal_lm.model
-    out = backbone(input_ids=input_ids, use_cache=False)
+    out = backbone(input_ids=input_ids, attention_mask=attention_mask, use_cache=False)
     hidden = out.last_hidden_state[:, :-1, :]
     shift_labels = labels[:, 1:]
     mask = shift_labels != -100
@@ -101,44 +134,76 @@ def _compute_completion_only_loss(peft_model, input_ids: torch.Tensor, labels: t
     return F.cross_entropy(logits.float(), y_sel)
 
 
-def _eval_loss(peft_model, val_items: list[tuple[list[int], list[int]]], device: str) -> float:
+def _eval_loss(
+    peft_model,
+    val_items: list[tuple[list[int], list[int]]],
+    pad_id: int,
+    device: str,
+    batch_size: int = 1,
+) -> float:
     peft_model.eval()
     losses = []
+    # Sort by length to reduce padding during eval.
+    ordered = sorted(val_items, key=lambda pair: len(pair[0]))
     with torch.inference_mode():
-        for inp, lbl in val_items:
-            x = torch.tensor([inp], dtype=torch.long, device=device)
-            y = torch.tensor([lbl], dtype=torch.long, device=device)
-            loss = _compute_completion_only_loss(peft_model, x, y)
-            losses.append(float(loss.item()))
+        for start in range(0, len(ordered), batch_size):
+            batch = ordered[start : start + batch_size]
+            x, m, y = _collate_batch(batch, pad_id, device)
+            loss = _compute_completion_only_loss(peft_model, x, m, y)
+            losses.append(float(loss.item()) * len(batch))
     peft_model.train()
-    return sum(losses) / len(losses) if losses else float("nan")
+    return sum(losses) / len(ordered) if ordered else float("nan")
+
+
+def _make_length_grouped_batches(
+    items: list[tuple[list[int], list[int]]],
+    batch_size: int,
+    rng: random.Random,
+) -> list[list[tuple[list[int], list[int]]]]:
+    if batch_size <= 1:
+        order = list(items)
+        rng.shuffle(order)
+        return [[x] for x in order]
+    # Group within shuffled mega-batches for minimal padding while preserving randomness.
+    pool = list(items)
+    rng.shuffle(pool)
+    mega = batch_size * 32
+    batches = []
+    for i in range(0, len(pool), mega):
+        chunk = sorted(pool[i : i + mega], key=lambda pair: len(pair[0]))
+        for j in range(0, len(chunk), batch_size):
+            batches.append(chunk[j : j + batch_size])
+    rng.shuffle(batches)
+    return batches
 
 
 def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: str) -> None:
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
-    dtype_name = cfg.get("dtype", "bfloat16")
-    dtype = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}[dtype_name]
+    dtype, dtype_name = resolve_dtype(cfg.get("dtype", "auto"), device)
     max_seq_len = int(cfg.get("max_seq_length", 1280))
     enable_thinking = bool(cfg.get("enable_thinking", False))
+    batch_size = int(cfg.get("per_device_train_batch_size", 4 if device == "cuda" else 1))
+    grad_accum = int(cfg.get("gradient_accumulation_steps", 4 if device == "cuda" else 8))
 
     tok = AutoTokenizer.from_pretrained(cfg["base_model"])
     if tok.pad_token_id is None:
         tok.pad_token = tok.eos_token
+    pad_id = int(tok.pad_token_id)
 
     raw_train = load_jsonl(data_path)
     rng = random.Random(cfg.get("seed", 42))
     rng.shuffle(raw_train)
     train_items = []
     skipped = 0
+    max_ex = cfg.get("max_examples")
     for ex in raw_train:
         tok_item = tokenize_pair(tok, ex, max_seq_len, enable_thinking=enable_thinking)
         if tok_item is None:
             skipped += 1
             continue
         train_items.append(tok_item)
-        max_ex = cfg.get("max_examples")
         if max_ex and len(train_items) >= int(max_ex):
             break
 
@@ -147,16 +212,17 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
         raw_val = load_jsonl(val_path)
         rng_val = random.Random(cfg.get("seed", 42))
         rng_val.shuffle(raw_val)
+        max_val = int(cfg.get("max_val_examples", 80))
         for ex in raw_val:
             tok_item = tokenize_pair(tok, ex, max_seq_len, enable_thinking=enable_thinking)
             if tok_item is not None:
                 val_items.append(tok_item)
-            if len(val_items) >= int(cfg.get("max_val_examples", 40)):
+            if len(val_items) >= max_val:
                 break
 
     print(
-        f"SFT dataset: {len(train_items)} train (skipped {skipped} > {max_seq_len} tok), "
-        f"{len(val_items)} val",
+        f"SFT device={device} dtype={dtype_name} bs={batch_size} accum={grad_accum} "
+        f"| {len(train_items)} train (skipped {skipped} > {max_seq_len} tok), {len(val_items)} val",
         flush=True,
     )
 
@@ -165,9 +231,10 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
         dtype=dtype,
         attn_implementation="sdpa",
     ).to(device)
-    if bool(cfg.get("gradient_checkpointing", device == "mps")):
+    if bool(cfg.get("gradient_checkpointing", True)):
         model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
         model.enable_input_require_grads()
+
     lora_cfg = LoraConfig(
         r=int(cfg.get("lora_r", 16)),
         lora_alpha=int(cfg.get("lora_alpha", 32)),
@@ -182,17 +249,16 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
     model = get_peft_model(model, lora_cfg)
     model.print_trainable_parameters()
 
-    grad_accum = int(cfg.get("gradient_accumulation_steps", 8))
     epochs = int(cfg.get("num_train_epochs", 1))
-    lr = float(cfg.get("learning_rate", 1.5e-4))
+    lr = float(cfg.get("learning_rate", 5.0e-5))
     max_grad_norm = float(cfg.get("max_grad_norm", 1.0))
-    warmup_ratio = float(cfg.get("warmup_ratio", 0.08))
-    logging_steps = int(cfg.get("logging_steps", 5))
-    eval_steps = int(cfg.get("eval_steps", 15))
+    warmup_ratio = float(cfg.get("warmup_ratio", 0.06))
+    logging_steps = int(cfg.get("logging_steps", 10))
+    eval_steps = int(cfg.get("eval_steps", 50))
     max_steps_cfg = int(cfg.get("max_steps", -1))
 
-    total_micro = len(train_items) * epochs
-    total_opt_steps = max(1, math.ceil(total_micro / grad_accum))
+    batches_per_epoch = math.ceil(len(train_items) / batch_size)
+    total_opt_steps = max(1, math.ceil((batches_per_epoch * epochs) / grad_accum))
     if max_steps_cfg > 0:
         total_opt_steps = min(total_opt_steps, max_steps_cfg)
     warmup_steps = max(1, int(total_opt_steps * warmup_ratio))
@@ -211,10 +277,10 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs("reports", exist_ok=True)
 
-    # Measure initial val loss before any updates.
+    eval_bs = min(4, batch_size) if device == "cuda" else 1
     best_val = float("inf")
     if val_items:
-        v0 = _eval_loss(model, val_items, device)
+        v0 = _eval_loss(model, val_items, pad_id, device, batch_size=eval_bs)
         best_val = v0
         log_history.append({"step": 0, "eval_loss": round(v0, 4)})
         print(f"[SFT step 0/{total_opt_steps}] initial val_loss={v0:.4f}", flush=True)
@@ -230,16 +296,13 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
     for epoch in range(epochs):
         if stop:
             break
-        order = list(range(len(train_items)))
-        rng.shuffle(order)
-        for idx in order:
-            inp, lbl = train_items[idx]
-            x = torch.tensor([inp], dtype=torch.long, device=device)
-            y = torch.tensor([lbl], dtype=torch.long, device=device)
-            loss = _compute_completion_only_loss(model, x, y)
+        batches = _make_length_grouped_batches(train_items, batch_size, rng)
+        for batch in batches:
+            x, m, y = _collate_batch(batch, pad_id, device)
+            loss = _compute_completion_only_loss(model, x, m, y)
             (loss / grad_accum).backward()
             running_loss += float(loss.item())
-            del x, y, loss
+            del x, m, y, loss
             if device == "mps":
                 torch.mps.empty_cache()
             micro_in_accum += 1
@@ -268,13 +331,13 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
                     }
                     log_history.append(entry)
                     print(
-                        f"[SFT step {opt_step}/{total_opt_steps}] loss={avg_loss:.4f} "
+                        f"[SFT step {opt_step}/{total_opt_steps}] ep={epoch+1} loss={avg_loss:.4f} "
                         f"lr={cur_lr:.2e} gnorm={float(grad_norm):.2f} elapsed={elapsed/60:.1f}m eta={eta/60:.1f}m",
                         flush=True,
                     )
 
                 if val_items and (opt_step % eval_steps == 0 or opt_step == total_opt_steps):
-                    vloss = _eval_loss(model, val_items, device)
+                    vloss = _eval_loss(model, val_items, pad_id, device, batch_size=eval_bs)
                     log_history.append({"step": opt_step, "eval_loss": round(vloss, 4)})
                     marker = ""
                     if vloss <= best_val:
@@ -288,15 +351,9 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
                     stop = True
                     break
 
-    # Flush trailing partial accumulation if loop ended naturally without saving best yet.
-    if not val_items or best_val == float("inf"):
+    if not val_items or best_val == float("inf") or not os.path.exists(os.path.join(out_dir, "adapter_config.json")):
         model.save_pretrained(out_dir)
         tok.save_pretrained(out_dir)
-    # Also save final checkpoint if val wasn't tracked.
-    final_dir = out_dir + "_final"
-    if val_items and opt_step > 0:
-        model.save_pretrained(final_dir)
-        tok.save_pretrained(final_dir)
 
     wall_min = round((time.time() - t_start) / 60.0, 2)
     summary = {
@@ -309,69 +366,11 @@ def train_mps_or_eager(cfg: dict, data_path: str, val_path: str | None, device: 
         "wall_time_min": wall_min,
         "output_dir": out_dir,
     }
-    with open("reports/sft_train_metrics.json", "w") as f:
+    metrics_out = cfg.get("metrics_out", "reports/sft_train_metrics.json")
+    os.makedirs(os.path.dirname(metrics_out) or ".", exist_ok=True)
+    with open(metrics_out, "w") as f:
         json.dump({"config": cfg, "summary": summary, "log_history": log_history}, f, indent=2)
     print("SFT complete:", json.dumps(summary), flush=True)
-
-
-def train_cuda_trl(cfg: dict, data_path: str) -> None:
-    """CUDA QLoRA path using TRL SFTTrainer (for Colab/Kaggle/Modal A100/L4 runs)."""
-    from datasets import load_dataset
-    from peft import LoraConfig, get_peft_model
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
-    from trl import SFTConfig, SFTTrainer
-
-    bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_compute_dtype=torch.bfloat16)
-    tokenizer = AutoTokenizer.from_pretrained(cfg["base_model"])
-    if tokenizer.pad_token_id is None:
-        tokenizer.pad_token = tokenizer.eos_token
-    model = AutoModelForCausalLM.from_pretrained(
-        cfg["base_model"], quantization_config=bnb, device_map="auto"
-    )
-    lora = LoraConfig(
-        r=cfg["lora_r"],
-        lora_alpha=cfg["lora_alpha"],
-        target_modules=cfg["target_modules"],
-        lora_dropout=cfg["lora_dropout"],
-        bias="none",
-        task_type="CAUSAL_LM",
-    )
-    model = get_peft_model(model, lora)
-
-    def to_prompt_completion(ex):
-        prompt = render_chat_prompt(
-            tokenizer, ex["schema_ddl"], ex.get("sample_rows", ""), ex["question"], enable_thinking=False
-        )
-        completion = "<sql>" + ex["sql"].strip() + "</sql>" + (tokenizer.eos_token or "")
-        return {"prompt": prompt, "completion": completion}
-
-    ds = load_dataset("json", data_files=data_path, split="train").map(to_prompt_completion)
-    bf16 = torch.cuda.is_bf16_supported()
-    sft_cfg = SFTConfig(
-        output_dir=cfg["output_dir"],
-        num_train_epochs=cfg["num_train_epochs"],
-        per_device_train_batch_size=cfg["per_device_train_batch_size"],
-        gradient_accumulation_steps=cfg["gradient_accumulation_steps"],
-        learning_rate=cfg["learning_rate"],
-        lr_scheduler_type=cfg["lr_scheduler_type"],
-        logging_steps=cfg["logging_steps"],
-        save_steps=cfg["save_steps"],
-        max_grad_norm=cfg["max_grad_norm"],
-        max_steps=cfg.get("max_steps", -1),
-        bf16=bf16,
-        fp16=not bf16,
-        seed=cfg["seed"],
-        max_length=cfg["max_seq_length"],
-        completion_only_loss=True,
-    )
-    trainer = SFTTrainer(model=model, processing_class=tokenizer, train_dataset=ds, args=sft_cfg)
-    trainer.train()
-    trainer.save_model(cfg["output_dir"])
-    tokenizer.save_pretrained(cfg["output_dir"])
-    os.makedirs("reports", exist_ok=True)
-    with open("reports/sft_train_metrics.json", "w") as f:
-        json.dump({"config": cfg, "log_history": trainer.state.log_history}, f, indent=2)
-    print("SFT CUDA TRL done")
 
 
 def main() -> None:
@@ -379,21 +378,22 @@ def main() -> None:
     parser.add_argument("--config", default="configs/sft_mps.yaml")
     parser.add_argument("--data", default=None)
     parser.add_argument("--val-data", default=None)
+    parser.add_argument("--metrics-out", default=None)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--use-trl", action="store_true")
     args = parser.parse_args()
 
     cfg = load_config(args.config)
+    if args.metrics_out:
+        cfg["metrics_out"] = args.metrics_out
     set_seed(int(cfg.get("seed", 42)))
-    data_path = args.data or cfg.get("train_data", "data/spider_train_sft.jsonl")
-    val_path = args.val_data or cfg.get("val_data", "data/spider_val.jsonl")
+    data_path = args.data or cfg.get("train_data", "data/spider_train_sft_clean.jsonl")
+    val_path = args.val_data or cfg.get("val_data", "data/spider_val_clean.jsonl")
 
     if args.dry_run:
         sys.exit(dry_run(cfg, data_path))
 
-    if torch.cuda.is_available() and (args.use_trl or cfg.get("backend") == "trl"):
-        train_cuda_trl(cfg, data_path)
-    elif torch.cuda.is_available():
+    if torch.cuda.is_available():
         train_mps_or_eager(cfg, data_path, val_path, device="cuda")
     elif torch.backends.mps.is_available():
         train_mps_or_eager(cfg, data_path, val_path, device="mps")

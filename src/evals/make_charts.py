@@ -35,6 +35,8 @@ COLORS = {
     "sft": "#b45309",
     "sft_grpo": "#0f4c81",
     "grpo_direct": "#166534",
+    "sft_clean": "#0f4c81",
+    "sft_clean_grpo": "#166534",
     "frontier": "#7c3aed",
 }
 
@@ -43,6 +45,8 @@ LABELS = {
     "sft": "SFT (Spider T1/T2)",
     "sft_grpo": "SFT + GRPO",
     "grpo_direct": "Direct RLVR (Base+GRPO)",
+    "sft_clean": "SFT (Alias-Clean Spider)",
+    "sft_clean_grpo": "SFT + GRPO (Alias-Clean)",
     "frontier": "Frontier API",
 }
 
