@@ -1,4 +1,10 @@
-test_path: data/test.jsonl
+suites:
+  - name: spider_test
+    test_path: data/spider_test_subset.jsonl
+    max_samples: 100
+  - name: synthetic_ood
+    test_path: data/test.jsonl
+    max_samples: 50
 variants:
   - name: base
     backend: transformers
@@ -9,8 +15,11 @@ variants:
   - name: sft_grpo
     backend: transformers
     model: checkpoints/grpo_merged
-  - name: frontier
-    backend: openai
-    model: mistralai/mistral-large-4-1t-a52b
+  - name: grpo_direct
+    backend: transformers
+    model: checkpoints/rlvr_direct_merged
+batch_size: 4
+max_new_tokens: 140
+enable_thinking: false
 bootstrap_samples: 1000
 seed: 42

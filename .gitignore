@@ -20,6 +20,7 @@ outputs/
 *.sqlite
 *.sqlite3
 *.db
+!demo_dbs/*.sqlite
 *.gguf
 *.safetensors
 *.bin

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL SLM Workbench — Qwen3-1.7B SFT + GRPO</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">SQL</div>
+        <div>
+          <p class="brand-title">SQL SLM Workbench</p>
+          <p class="brand-sub">Qwen3-1.7B &middot; Completion-Only SFT &rarr; GRPO (RLVR) &middot; Read-Only SQLite Sandbox</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="playground" role="tab">Playground</button>
+        <button class="tab" data-tab="compare" role="tab">Compare Models</button>
+        <button class="tab" data-tab="benchmarks" role="tab">Benchmarks</button>
+      </nav>
+      <span id="health-pill" class="status-pill">checking...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PLAYGROUND TAB -->
+    <section id="tab-playground" class="panel active">
+      <div class="grid-2">
+        <aside>
+          <div class="card">
+            <h2>1. Select Database</h2>
+            <p class="muted">Real unseen Spider <code>dev</code> databases and OOD synthetic schemas.</p>
+            <label for="db-select">Database</label>
+            <select id="db-select"></select>
+            <h3>Schema DDL</h3>
+            <pre id="schema-preview" class="schema">Loading schemas...</pre>
+            <h3>Sample Queries</h3>
+            <div id="example-list" class="chip-list"></div>
+          </div>
+        </aside>
+
+        <div>
+          <div class="card">
+            <h2>2. Text-to-SQL Generation</h2>
+            <label for="question-input">Natural-language question</label>
+            <input id="question-input" type="text" placeholder="e.g., How many singers are older than 30?" />
+            <div class="row" style="margin-top: 12px;">
+              <button id="btn-generate" class="btn primary">Generate &amp; Execute SQL</button>
+              <label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500;">
+                <input id="chk-guard" type="checkbox" checked /> Production Guard (retry once)
+              </label>
+            </div>
+            <div id="gen-output" style="margin-top: 14px; display: none;">
+              <div class="row-between">
+                <h3 style="margin:0;">Generated SQL</h3>
+                <span id="gen-meta" class="muted" style="font-family:var(--mono);font-size:12px;"></span>
+              </div>
+              <pre id="gen-sql" class="sql"></pre>
+              <div id="gen-badges" class="badges"></div>
+              <div id="gen-error" class="error-box" style="display:none;"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="row-between">
+              <h2 style="margin:0;">3. Read-Only SQLite Sandbox</h2>
+              <button id="btn-probe-attack" class="btn danger sm">Test Blocked Write (DROP TABLE)</button>
+            </div>
+            <p class="muted" style="margin:6px 0 8px;">Run any SQL query against the selected database under <code>sqlglot</code> AST checks, <code>PRAGMA query_only=ON</code>, C-level <code>set_authorizer</code>, and a 2s timeout.</p>
+            <textarea id="sandbox-sql" class="code" placeholder="SELECT * FROM ... LIMIT 10"></textarea>
+            <div class="row" style="margin-top: 8px;">
+              <button id="btn-run-sql" class="btn">Run in Sandbox</button>
+              <span id="exec-meta" class="muted" style="font-family:var(--mono);font-size:12px;"></span>
+            </div>
+            <div id="exec-badges" class="badges"></div>
+            <div id="exec-error" class="error-box" style="display:none;"></div>
+            <div id="exec-table-wrap" class="table-wrap" style="margin-top: 8px; display:none;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPARE TAB -->
+    <section id="tab-compare" class="panel">
+      <div class="card">
+        <div class="row-between">
+          <div>
+            <h2 style="margin:0;">Side-by-Side Unseen Test Predictions</h2>
+            <p class="muted" style="margin:4px 0 0;">Browse verified outputs for <code>base</code> vs <code>sft</code> vs <code>sft_grpo</code> straight from <code>reports/eval_preds.json</code>.</p>
+          </div>
+          <div class="row">
+            <select id="cmp-suite" style="width:auto;"></select>
+            <select id="cmp-diff" style="width:auto;">
+              <option value="all">All difficulties</option>
+              <option value="easy">Easy</option>
+              <option value="medium">Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+            <select id="cmp-outcome" style="width:auto;">
+              <option value="all">All cases</option>
+              <option value="grpo_wins">GRPO wins (sft=0 → grpo=1)</option>
+              <option value="sft_beats_base">SFT wins (base=0 → sft=1)</option>
+              <option value="failures">Final failures</option>
+              <option value="final_wins">Final passes</option>
+            </select>
+          </div>
+        </div>
+        <p id="cmp-count" class="muted" style="margin:10px 0 12px;"></p>
+        <div id="cmp-list"></div>
+      </div>
+    </section>
+
+    <!-- BENCHMARKS TAB -->
+    <section id="tab-benchmarks" class="panel">
+      <div id="kpi-row" class="kpi-grid"></div>
+      <div class="card">
+        <h2>Ablation Results</h2>
+        <div id="ablation-tables"></div>
+      </div>
+      <div class="card">
+        <h2>Charts</h2>
+        <div id="chart-gallery" style="display:grid;gap:16px;"></div>
+      </div>
+      <div class="card">
+        <h2>Contamination Audit</h2>
+        <div id="audit-table"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+base_checkpoint: Qwen/Qwen3-1.7B
+train_data: data/spider_train_grpo.jsonl
+output_dir: checkpoints/rlvr_direct_adapter
+dtype: bfloat16
+max_prompt_length: 780
+max_completion_length: 112
+num_generations: 4
+temperature: 1.15
+top_p: 1.0
+kl_beta: 0.03
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+learning_rate: 2.0e-5
+gradient_accumulation_steps: 2
+max_grad_norm: 1.0
+max_steps: 48
+logging_steps: 2
+seed: 7

@@ -1,0 +1,12 @@
+{
+  "train_examples": 1245,
+  "test_examples": 275,
+  "train_dbs": 60,
+  "test_dbs": 30,
+  "shared_db_schemas": 0,
+  "shared_db_list": [],
+  "exact_question_leaks": 0,
+  "exact_sql_leaks": 0,
+  "test_examples_with_13gram_overlap": 18,
+  "pass": true
+}

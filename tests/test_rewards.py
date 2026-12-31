@@ -7,22 +7,28 @@ from src.verifiers.rewards import (
 
 
 def test_format_reward():
-    out = format_reward(["<sql>SELECT 1</sql>"])
-    assert out == [0.2]
+    assert format_reward(["<sql>SELECT 1</sql>"]) == [0.2]
+    assert format_reward(["SELECT 1"]) == [0.0]
+    assert format_reward(["<think>hi</think><sql>SELECT 1</sql>"]) == [0.2]
 
 
-def test_syntax_reward_safe():
-    out = syntax_and_safety_reward(["<sql>SELECT 1</sql>"], db_path=["/tmp/x"])
-    # db may not exist; still syntax valid but explain fails -> -0.5 or 0.3? We'll just check list
-    assert isinstance(out, list) and len(out) == 1
+def test_syntax_reward_safe_and_unsafe():
+    assert syntax_and_safety_reward(["<sql>SELECT 1</sql>"]) == [0.3]
+    assert syntax_and_safety_reward(["<sql>DROP TABLE t</sql>"]) == [-0.5]
+    assert syntax_and_safety_reward(["SELECT 1"]) == [-0.5]
 
 
-def test_schema_reward():
-    ddl = "CREATE TABLE t (id INTEGER);"
-    out = schema_reward(["<sql>SELECT id FROM t</sql>"], schema_ddl=[ddl])
-    assert out == [0.2]
+def test_schema_reward_with_alias():
+    ddl = """
+    CREATE TABLE users (id INTEGER, name TEXT);
+    CREATE TABLE events (id INTEGER, user_id INTEGER, kind TEXT);
+    """
+    assert schema_reward(
+        ["<sql>SELECT u.name, COUNT(*) FROM users u JOIN events e ON u.id = e.user_id GROUP BY u.name</sql>"],
+        schema_ddl=[ddl],
+    ) == [0.2]
+    assert schema_reward(["<sql>SELECT u.bogus FROM users u</sql>"], schema_ddl=[ddl]) == [0.0]
 
 
 def test_ex_reward_missing():
-    out = execution_accuracy_reward(["<sql>SELECT 1</sql>"])
-    assert out == [0.0]
+    assert execution_accuracy_reward(["<sql>SELECT 1</sql>"]) == [0.0]

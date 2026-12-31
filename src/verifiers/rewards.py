@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from ..prompts import parse_sql
 from .sandbox import execution_accuracy
-from .sql_checker import is_read_only, schema_valid, syntax_valid
+from .sql_checker import explain_ok, is_read_only, schema_valid, syntax_valid
 
 
 def _to_text(completion: Any) -> str:
@@ -36,7 +37,7 @@ def _get(kwargs: dict[str, Any], key: str, idx: int, default=None):
 
 def format_reward(completions, **kwargs) -> list[float]:
     scores = []
-    for _i, c in enumerate(completions):
+    for c in completions:
         text = _to_text(c)
         sql = parse_sql(text)
         if sql is not None and len(text.strip()) <= 1500:
@@ -59,9 +60,7 @@ def syntax_and_safety_reward(completions, **kwargs) -> list[float]:
             scores.append(-0.5)
             continue
         ok = True
-        if db_path:
-            from .sql_checker import explain_ok
-
+        if db_path and os.path.exists(db_path):
             ok = explain_ok(sql, db_path)
         scores.append(0.3 if ok else -0.5)
     return scores

@@ -1,0 +1,36 @@
+{
+  "source": "Spider (Yu et al., 2018, CC-BY-SA-4.0) via HAL-9001/spider-databases",
+  "seed": 42,
+  "train_filter_stats": {
+    "kept": 5647,
+    "schema_too_long": 1351,
+    "exec_failed": 2
+  },
+  "dev_filter_stats": {
+    "kept": 956,
+    "schema_too_long": 78
+  },
+  "counts": {
+    "sft": 4454,
+    "sft_difficulty": {
+      "medium": 2007,
+      "easy": 1524,
+      "hard": 923
+    },
+    "grpo": 600,
+    "grpo_difficulty": {
+      "medium": 396,
+      "hard": 204
+    },
+    "val": 582,
+    "val_dbs": 15,
+    "test_full": 956,
+    "test_dbs": 19,
+    "test_subset": 200,
+    "test_subset_difficulty": {
+      "easy": 64,
+      "hard": 54,
+      "medium": 82
+    }
+  }
+}

@@ -1,0 +1,23 @@
+base_model: Qwen/Qwen3-1.7B
+train_data: data/spider_train_sft_clean.jsonl
+val_data: data/spider_val_clean.jsonl
+output_dir: checkpoints/sft_clean_adapter
+dtype: bfloat16
+gradient_checkpointing: true
+max_seq_length: 1400
+max_examples: 4500
+max_val_examples: 120
+enable_thinking: false
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.05
+target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+learning_rate: 5.0e-5
+weight_decay: 0.01
+num_train_epochs: 2
+gradient_accumulation_steps: 16
+warmup_ratio: 0.06
+max_grad_norm: 1.0
+logging_steps: 10
+eval_steps: 50
+seed: 42

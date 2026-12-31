@@ -1,0 +1,20 @@
+suites:
+  - name: spider_test
+    test_path: data/spider_test.jsonl
+  - name: synthetic_ood
+    test_path: data/test.jsonl
+variants:
+  - name: base
+    backend: transformers
+    model: Qwen/Qwen3-1.7B
+  - name: sft_clean
+    backend: transformers
+    model: checkpoints/sft_clean_merged
+  - name: sft_clean_grpo
+    backend: transformers
+    model: checkpoints/grpo_clean_merged
+batch_size: 8
+max_new_tokens: 160
+enable_thinking: false
+bootstrap_samples: 1000
+seed: 42

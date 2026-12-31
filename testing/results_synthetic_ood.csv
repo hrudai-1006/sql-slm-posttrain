@@ -1,0 +1,169 @@
+id,db_id,domain,difficulty,question,gold_sql,base_sql,base_ex,base_format,base_syntax,base_schema,base_bucket,base_error,sft_sql,sft_ex,sft_format,sft_syntax,sft_schema,sft_bucket,sft_error,sft_grpo_sql,sft_grpo_ex,sft_grpo_format,sft_grpo_syntax,sft_grpo_schema,sft_grpo_bucket,sft_grpo_error,grpo_direct_sql,grpo_direct_ex,grpo_direct_format,grpo_direct_syntax,grpo_direct_schema,grpo_direct_bucket,grpo_direct_error
+5901f821-3892-4e13-94b2-1b029bf03d34,education_1000,education,hard,"For each month (strftime '%m' of enrolled_date as m) in students, return m and the row count.","SELECT strftime('%m', enrolled_date) AS m, COUNT(*) FROM students GROUP BY m","SELECT strftime('%m', enrolled_date) AS m, COUNT(*) AS count
+FROM students
+GROUP BY m",1,1,1,1,,,"SELECT strftime('%m', enrolled_date) AS m , count(*) FROM students GROUP BY m",1,1,1,1,,,"SELECT strftime('%m', enrolled_date) AS m , count(*) FROM students GROUP BY m",1,1,1,1,,,"SELECT strftime('%m', enrolled_date) AS m, COUNT(*) AS count
+FROM students
+GROUP BY m",1,1,1,1,,
+12af002b-2453-45b8-8322-3e7dc22768be,education_1000,education,easy,Find all columns in students where enrolled_date is between '2024-07-01' and '2024-12-31' inclusive.,SELECT * FROM students WHERE enrolled_date BETWEEN '2024-07-01' AND '2024-12-31',SELECT * FROM students WHERE enrolled_date BETWEEN '2024-07-01' AND '2024-12-31';,1,1,1,1,,,SELECT * FROM students WHERE enrolled_date BETWEEN '2024-07-01' AND '2024-12-31',1,1,1,1,,,SELECT * FROM students WHERE enrolled_date BETWEEN '2024-07-01' AND '2024-12-31',1,1,1,1,,,SELECT * FROM students WHERE enrolled_date BETWEEN '2024-07-01' AND '2024-12-31';,1,1,1,1,,
+927d7044-d193-4987-bc46-e3817a8e0418,education_1000,education,hard,"Count how many rows in students have grade greater than 3, returning the result as high_count.",SELECT SUM(CASE WHEN grade > 3 THEN 1 ELSE 0 END) AS high_count FROM students,SELECT COUNT(*) AS high_count FROM students WHERE grade > 3;,1,1,1,1,,,SELECT count(*) FROM students WHERE grade > 3,1,1,1,1,,,SELECT count(*) FROM students WHERE grade > 3,1,1,1,1,,,SELECT COUNT(*) AS high_count FROM students WHERE grade > 3;,1,1,1,1,,
+05f7dcfc-e6d5-49a6-a6e0-ab6a781c49fb,education_1000,education,hard,Select all columns from courses plus a RANK() column named rnk ordered by credits descending.,"SELECT *, RANK() OVER (ORDER BY credits DESC) AS rnk FROM courses","SELECT 
+    courses.id AS course_id,
+    courses.title AS course_title,
+    courses.credits AS credits,
+    RANK() OVER (ORDER BY courses.credits DESC) AS rnk
+FROM 
+    courses",0,1,1,1,ORDER BY / LIMIT / column mismatch,,"SELECT id , title , credits , RANK() OVER (ORDER BY credits DESC) AS rnk FROM courses",0,1,1,1,ORDER BY / LIMIT / column mismatch,,"SELECT id , title , credits , RANK() OVER (ORDER BY credits DESC) AS rnk FROM courses",0,1,1,1,ORDER BY / LIMIT / column mismatch,,"SELECT 
+    courses.id AS course_id,
+    courses.title AS course_title,
+    courses.credits AS credits,
+    RANK() OVER (ORDER BY courses.credits DESC) AS rnk
+FROM 
+    courses",0,1,1,1,ORDER BY / LIMIT / column mismatch,
+e9972e42-fd30-494b-aa4e-7875c8ed3850,education_1000,education,easy,"Show the first 10 rows from schools ordered by type ascending, then city descending.","SELECT * FROM schools ORDER BY type ASC, city DESC LIMIT 10","SELECT id, name, city, type
+FROM schools
+ORDER BY type ASC, city DESC
+LIMIT 10",1,1,1,1,,,"SELECT * FROM schools ORDER BY type , city DESC LIMIT 10",1,1,1,1,,,"SELECT * FROM schools ORDER BY type , city DESC LIMIT 10",1,1,1,1,,,"SELECT id, name, city, type
+FROM schools
+ORDER BY type ASC, city DESC
+LIMIT 10",1,1,1,1,,
+f4bcf43d-62fa-45d5-9d9f-554a2109ba53,education_1000,education,easy,Return all columns from courses where credits is less than 1.,SELECT * FROM courses WHERE credits < 1,SELECT * FROM courses WHERE credits < 1;,1,1,1,1,,,SELECT * FROM courses WHERE credits < 1,1,1,1,1,,,SELECT * FROM courses WHERE credits < 1,1,1,1,1,,,SELECT * FROM courses WHERE credits < 1;,1,1,1,1,,
+7d0d2b7f-dff7-4ebf-b59a-a1077f79d2e1,education_1000,education,easy,Compute the maximum value of score from the enrollments table.,SELECT MAX(score) FROM enrollments,SELECT MAX(score) FROM enrollments;,1,1,1,1,,,SELECT MAX(score) FROM enrollments,1,1,1,1,,,SELECT MAX(score) FROM enrollments,1,1,1,1,,,SELECT MAX(score) FROM enrollments;,1,1,1,1,,
+2011c208-c2d5-4899-b1b2-1f1cc9bbb96d,education_1000,education,easy,Show title and credits for the 10 courses with the highest credits.,"SELECT title, credits FROM courses ORDER BY credits DESC LIMIT 10","SELECT title, credits FROM courses ORDER BY credits DESC LIMIT 10;",1,1,1,1,,,"SELECT title , credits FROM courses ORDER BY credits DESC LIMIT 10",1,1,1,1,,,"SELECT title , credits FROM courses ORDER BY credits DESC LIMIT 10",1,1,1,1,,,"SELECT title, credits FROM courses ORDER BY credits DESC LIMIT 10;",1,1,1,1,,
+1dc8fca5-331e-4ea3-af31-dd2894f7dd96,education_1000,education,hard,"Return student name, course title, and score for every enrollment by joining students, enrollments, and courses.","SELECT st.name, c.title, e.score FROM students st JOIN enrollments e ON st.id = e.student_id JOIN courses c ON c.id = e.course_id","SELECT s.name, c.title, e.score
+FROM students s
+JOIN enrollments e ON s.id = e.student_id
+JOIN courses c ON e.course_id = c.id",1,1,1,1,,,"SELECT T1.name , T2.title , T3.score FROM students AS T1 JOIN enrollments AS T2 ON T1.id = T2.student_id JOIN courses AS T3 ON T2.course_id = T3.id",0,1,1,0,Hallucinated column or table,no such column: T2.title,"SELECT T1.name , T2.title , T3.score FROM students AS T1 JOIN enrollments AS T2 ON T1.id = T2.student_id JOIN courses AS T3 ON T2.course_id = T3.id",0,1,1,0,Hallucinated column or table,no such column: T2.title,"SELECT s.name, c.title, e.score
+FROM students s
+JOIN enrollments e ON s.id = e.student_id
+JOIN courses c ON e.course_id = c.id",1,1,1,1,,
+4d65bc69-4573-4ddb-b0aa-b8dcd6a86384,education_1000,education,hard,Show each schools.name along with the total students.grade by joining schools and students.,"SELECT sc.name, SUM(st.grade) FROM schools sc JOIN students st ON sc.id = st.school_id GROUP BY sc.name","SELECT s.name, SUM(st.grade) AS total_students_grade
+FROM schools s
+JOIN students st ON s.id = st.school_id
+GROUP BY s.id",1,1,1,1,,,"SELECT T1.name , T2.grade FROM schools AS T1 JOIN students AS T2 ON T1.id = T2.school_id",0,1,1,1,JOIN / multi-table logic error,,"SELECT T1.name , T2.grade FROM schools AS T1 JOIN students AS T2 ON T1.id = T2.school_id",0,1,1,1,JOIN / multi-table logic error,,"SELECT s.name, SUM(st.grade) AS total_students_grade
+FROM schools s
+JOIN students st ON s.id = st.school_id
+GROUP BY s.id",1,1,1,1,,
+5d634886-bea9-472d-b084-55d95fbbad98,education_1000,education,hard,List the title of courses with no enrollments.,SELECT c.title FROM courses c LEFT JOIN enrollments e ON c.id = e.course_id WHERE e.id IS NULL,SELECT title FROM courses WHERE id NOT IN (SELECT course_id FROM enrollments);,1,1,1,1,,,SELECT title FROM courses WHERE id NOT IN (SELECT course_id FROM enrollments),1,1,1,1,,,SELECT title FROM courses WHERE id NOT IN (SELECT course_id FROM enrollments),1,1,1,1,,,SELECT title FROM courses WHERE id NOT IN (SELECT course_id FROM enrollments);,1,1,1,1,,
+078412ea-6c12-47dc-82ee-35965869af66,education_1000,education,easy,Return all columns for enrollments where term equals 'spring'.,SELECT * FROM enrollments WHERE term = 'spring',SELECT * FROM enrollments WHERE term = 'spring';,1,1,1,1,,,"SELECT * FROM enrollments WHERE term = ""spring""",1,1,1,0,,,"SELECT * FROM enrollments WHERE term = ""spring""",1,1,1,0,,,SELECT * FROM enrollments WHERE term = 'spring';,1,1,1,1,,
+59adcff3-1b71-4b2a-a0fb-b5fdc4ce368e,travel_1001,travel,hard,Count the matching flights rows for each cities.country by joining cities and flights.,"SELECT c.country, COUNT(*) FROM cities c JOIN flights f ON c.id = f.origin_city GROUP BY c.country","SELECT c.country, COUNT(f.id) AS flight_count
+FROM cities c
+JOIN flights f ON c.id = f.origin_city
+GROUP BY c.country;",1,1,1,1,,,SELECT count(*) FROM cities JOIN flights ON cities.id = flights.origin_city,0,1,1,1,JOIN / multi-table logic error,,SELECT count(*) FROM cities JOIN flights ON cities.id = flights.origin_city,0,1,1,1,JOIN / multi-table logic error,,"SELECT c.country, COUNT(f.id) AS flight_count
+FROM cities c
+JOIN flights f ON c.id = f.origin_city
+GROUP BY c.country;",1,1,1,1,,
+9fe9c8f6-8a41-4219-b4bf-954d4f36966d,travel_1001,travel,hard,"Count how many rows in flights have seats greater than 80, returning the result as high_count.",SELECT SUM(CASE WHEN seats > 80 THEN 1 ELSE 0 END) AS high_count FROM flights,SELECT COUNT(*) AS high_count FROM flights WHERE seats > 80;,1,1,1,1,,,SELECT count(*) FROM flights WHERE seats > 80,1,1,1,1,,,SELECT count(*) FROM flights WHERE seats > 80,1,1,1,1,,,SELECT COUNT(*) AS high_count FROM flights WHERE seats > 80;,1,1,1,1,,
+319ad09f-ddcc-4543-a80a-9745c2c011cf,travel_1001,travel,hard,List the id of flight IDs that have at least one booking.,SELECT f.id FROM flights f WHERE EXISTS (SELECT 1 FROM bookings b WHERE b.flight_id = f.id),SELECT DISTINCT flights.id FROM flights JOIN bookings ON flights.flight_id = bookings.flight_id;,0,1,1,0,Hallucinated column or table,no such column: flights.flight_id,SELECT id FROM flights WHERE id IN (SELECT flight_id FROM bookings),1,1,1,1,,,SELECT id FROM flights INTERSECT SELECT id FROM bookings,0,1,1,1,Subquery / set-op logic error,,SELECT DISTINCT flights.id FROM flights JOIN bookings ON flights.flight_id = bookings.flight_id;,0,1,1,0,Hallucinated column or table,no such column: flights.flight_id
+b66d2621-8cf1-4c39-a6f3-c17ee7ccb354,travel_1001,travel,easy,Find all columns in flights where flight_date is between '2024-07-01' and '2024-12-31' inclusive.,SELECT * FROM flights WHERE flight_date BETWEEN '2024-07-01' AND '2024-12-31',SELECT * FROM flights WHERE flight_date BETWEEN '2024-07-01' AND '2024-12-31';,1,1,1,1,,,SELECT * FROM flights WHERE flight_date BETWEEN '2024-07-01' AND '2024-12-31',1,1,1,1,,,SELECT * FROM flights WHERE flight_date BETWEEN '2024-07-01' AND '2024-12-31',1,1,1,1,,,SELECT * FROM flights WHERE flight_date BETWEEN '2024-07-01' AND '2024-12-31';,1,1,1,1,,
+f1f6e538-5704-4716-aea8-e7bb9f98c011,travel_1001,travel,easy,List the distinct values of price from flights.,SELECT DISTINCT price FROM flights,SELECT DISTINCT price FROM flights;,1,1,1,1,,,SELECT DISTINCT price FROM flights,1,1,1,1,,,SELECT DISTINCT price FROM flights,1,1,1,1,,,SELECT DISTINCT price FROM flights;,1,1,1,1,,
+401660c9-7b84-460c-bada-272fb432c6ee,travel_1001,travel,hard,Join cities and flights on cities.id = flights.origin_city and return cities.country and flights.price.,"SELECT c.country, f.price FROM cities c JOIN flights f ON c.id = f.origin_city","SELECT cities.country, flights.price FROM cities JOIN flights ON cities.id = flights.origin_city;",1,1,1,1,,,"SELECT T1.country , T2.price FROM cities AS T1 JOIN flights AS T2 ON T1.id = T2.origin_city",1,1,1,1,,,"SELECT T1.country , T2.price FROM cities AS T1 JOIN flights AS T2 ON T1.id = T2.origin_city",1,1,1,1,,,"SELECT cities.country, flights.price
+FROM cities
+JOIN flights ON cities.id = flights.origin_city;",1,1,1,1,,
+4930e5bb-634c-4ab2-8c6a-4aa094200201,travel_1001,travel,easy,"Show the first 10 rows from bookings ordered by price_paid ascending, then passenger descending.","SELECT * FROM bookings ORDER BY price_paid ASC, passenger DESC LIMIT 10","SELECT * FROM bookings ORDER BY price_paid ASC, passenger DESC LIMIT 10;",1,1,1,1,,,"SELECT * FROM bookings ORDER BY price_paid ASC , passenger DESC LIMIT 10",1,1,1,1,,,"SELECT * FROM bookings ORDER BY price_paid ASC , passenger DESC LIMIT 10",1,1,1,1,,,"SELECT * FROM bookings ORDER BY price_paid ASC, passenger DESC LIMIT 10;",1,1,1,1,,
+aa87e222-3c3a-41e4-9c76-932b5871341a,travel_1001,travel,hard,Return all columns from bookings where price_paid is above the average price_paid in bookings.,SELECT * FROM bookings WHERE price_paid > (SELECT AVG(price_paid) FROM bookings),SELECT * FROM bookings WHERE price_paid > (SELECT AVG(price_paid) FROM bookings);,1,1,1,1,,,SELECT * FROM bookings WHERE price_paid > (SELECT avg(price_paid) FROM bookings),1,1,1,1,,,SELECT * FROM bookings WHERE price_paid > (SELECT avg(price_paid) FROM bookings),1,1,1,1,,,SELECT * FROM bookings WHERE price_paid > (SELECT AVG(price_paid) FROM bookings);,1,1,1,1,,
+53a82ccc-7176-4b28-a125-868eec565a25,travel_1001,travel,easy,Show all rows in bookings where booking_date is after '2024-06-01'.,SELECT * FROM bookings WHERE booking_date > '2024-06-01',SELECT * FROM bookings WHERE booking_date > '2024-06-01';,1,1,1,1,,,SELECT * FROM bookings WHERE booking_date > '2024-06-01',1,1,1,1,,,SELECT * FROM bookings WHERE booking_date > '2024-06-01',1,1,1,1,,,SELECT * FROM bookings WHERE booking_date > '2024-06-01';,1,1,1,1,,
+7c36bbe7-3af2-46a0-983d-a5954b62c5b9,travel_1001,travel,hard,"Count how many rows in bookings have price_paid greater than 150, returning the result as high_count.",SELECT SUM(CASE WHEN price_paid > 150 THEN 1 ELSE 0 END) AS high_count FROM bookings,SELECT COUNT(*) AS high_count FROM bookings WHERE price_paid > 150;,1,1,1,1,,,SELECT count(*) FROM bookings WHERE price_paid > 150,1,1,1,1,,,SELECT count(*) FROM bookings WHERE price_paid > 150,1,1,1,1,,,SELECT COUNT(*) AS high_count FROM bookings WHERE price_paid > 150;,1,1,1,1,,
+3997714b-859a-47a0-a489-b8fc58e60733,travel_1001,travel,easy,Show country and population for the 5 cities with the lowest population.,"SELECT country, population FROM cities ORDER BY population ASC LIMIT 5","SELECT country, population FROM cities ORDER BY population ASC LIMIT 5;",1,1,1,1,,,"SELECT country , population FROM cities ORDER BY population LIMIT 5",1,1,1,1,,,"SELECT country , population FROM cities ORDER BY population LIMIT 5",1,1,1,1,,,"SELECT country, population FROM cities ORDER BY population ASC LIMIT 5;",1,1,1,1,,
+467b975d-ce65-4d9f-9e08-f874dbab0561,travel_1001,travel,easy,Find all columns in flights where flight_date is between '2024-01-01' and '2024-06-30' inclusive.,SELECT * FROM flights WHERE flight_date BETWEEN '2024-01-01' AND '2024-06-30',SELECT * FROM flights WHERE flight_date BETWEEN '2024-01-01' AND '2024-06-30';,1,1,1,1,,,SELECT * FROM flights WHERE flight_date BETWEEN '2024-01-01' AND '2024-06-30',1,1,1,1,,,SELECT * FROM flights WHERE flight_date BETWEEN '2024-01-01' AND '2024-06-30',1,1,1,1,,,SELECT * FROM flights WHERE flight_date BETWEEN '2024-01-01' AND '2024-06-30';,1,1,1,1,,
+7f4d31ee-a0ce-4bc5-81c5-25885d47d06e,retail_1002,retail,hard,Select all columns from sales plus a RANK() column named rnk ordered by revenue descending.,"SELECT *, RANK() OVER (ORDER BY revenue DESC) AS rnk FROM sales","SELECT 
+    s.id AS sales_id,
+    s.store_id,
+    s.item_id,
+    s.sale_date,
+    s.quantity,
+    s.revenue,
+    RANK() OVER (ORDER BY s.revenue DESC) AS rnk
+FROM 
+    sales s",1,1,1,1,,,"SELECT *, RANK() OVER (ORDER BY revenue DESC) AS rnk FROM sales",1,1,1,1,,,"SELECT *, RANK() OVER (ORDER BY revenue DESC) AS rnk FROM sales",1,1,1,1,,,"SELECT 
+    sales.id, 
+    sales.store_id, 
+    sales.item_id, 
+    sales.sale_date, 
+    sales.quantity, 
+    sales.revenue, 
+    RANK() OVER (ORDER BY sales.revenue DESC) AS rnk
+FROM 
+    sales",1,1,1,1,,
+f6f0a91c-9fd3-4efb-8416-1d41474a692e,retail_1002,retail,easy,Return the total row count of items.,SELECT COUNT(*) FROM items,SELECT COUNT(*) FROM items;,1,1,1,1,,,SELECT count(*) FROM items,1,1,1,1,,,SELECT count(*) FROM items,1,1,1,1,,,SELECT COUNT(*) FROM items;,1,1,1,1,,
+ccd83511-5ab8-4947-8dbf-40b77faab7f8,retail_1002,retail,easy,"Show all columns from stores where region is one of 'North', 'West', 'East'.","SELECT * FROM stores WHERE region IN ('North', 'West', 'East')","SELECT * FROM stores WHERE region IN ('North', 'West', 'East');",1,1,1,1,,,"SELECT * FROM stores WHERE region IN ('North', 'West', 'East')",1,1,1,1,,,"SELECT * FROM stores WHERE region IN ('North', 'West', 'East')",1,1,1,1,,,"SELECT * FROM stores WHERE region IN ('North', 'West', 'East');",1,1,1,1,,
+238867b2-c622-4584-b922-d1d6920e3b9a,retail_1002,retail,easy,Show revenue and quantity for the 3 sales with the lowest revenue.,"SELECT revenue, quantity FROM sales ORDER BY revenue ASC LIMIT 3","SELECT sales.revenue, sales.quantity
+FROM sales
+ORDER BY sales.revenue ASC
+LIMIT 3;",1,1,1,1,,,"SELECT revenue , quantity FROM sales ORDER BY revenue LIMIT 3",1,1,1,1,,,"SELECT revenue , quantity FROM sales ORDER BY revenue LIMIT 3",1,1,1,1,,,"SELECT revenue, quantity
+FROM sales
+ORDER BY revenue ASC
+LIMIT 3;",1,1,1,1,,
+58049f8c-2213-4024-abd8-7b923ceca26d,retail_1002,retail,easy,Return all columns from items where price is at least 50.,SELECT * FROM items WHERE price >= 50,SELECT * FROM items WHERE price >= 50;,1,1,1,1,,,SELECT * FROM items WHERE price >= 50,1,1,1,1,,,SELECT * FROM items WHERE price >= 50,1,1,1,1,,,SELECT * FROM items WHERE price >= 50;,1,1,1,1,,
+a11bb24c-410f-4256-b390-1470172614c0,retail_1002,retail,easy,Show all columns from items where price is between 50 and 400 inclusive.,SELECT * FROM items WHERE price BETWEEN 50 AND 400,SELECT * FROM items WHERE price BETWEEN 50 AND 400;,1,1,1,1,,,SELECT * FROM items WHERE price BETWEEN 50 AND 400,1,1,1,1,,,SELECT * FROM items WHERE price BETWEEN 50 AND 400,1,1,1,1,,,SELECT * FROM items WHERE price BETWEEN 50 AND 400;,1,1,1,1,,
+f6f6f254-7b0c-48a9-8381-c5d7ea4efaaf,retail_1002,retail,easy,Return the total row count of stores.,SELECT COUNT(*) FROM stores,SELECT COUNT(*) FROM stores;,1,1,1,1,,,SELECT count(*) FROM stores,1,1,1,1,,,SELECT count(*) FROM stores,1,1,1,1,,,SELECT COUNT(*) FROM stores;,1,1,1,1,,
+64abfda9-aba3-465a-b713-2c3993cde994,retail_1002,retail,easy,How many items have sku equal to 'SKU16'?,SELECT COUNT(*) FROM items WHERE sku = 'SKU16',SELECT COUNT(*) FROM items WHERE sku = 'SKU16',1,1,1,1,,,SELECT count(*) FROM items WHERE sku = 'SKU16',1,1,1,1,,,SELECT count(*) FROM items WHERE sku = 'SKU16',1,1,1,1,,,SELECT COUNT(*) FROM items WHERE sku = 'SKU16';,1,1,1,1,,
+6908b1fe-dc56-429a-92ea-4d43c0cfea02,retail_1002,retail,hard,List each sku in items and its average price where the average price is greater than 400.,"SELECT sku, AVG(price) FROM items GROUP BY sku HAVING AVG(price) > 400","SELECT i.sku, AVG(i.price) AS average_price
+FROM items i
+WHERE i.price > 400
+GROUP BY i.sku",1,1,1,1,,,"SELECT SKU , avg(price) FROM items WHERE price > 400 GROUP BY SKU",1,1,1,1,,,"SELECT SKU , avg(price) FROM items WHERE price > 400 GROUP BY SKU",1,1,1,1,,,"SELECT i.sku, AVG(i.price) AS average_price
+FROM items i
+WHERE i.price > 400
+GROUP BY i.sku",1,1,1,1,,
+6758e897-8f55-433f-84b4-b16b4e316f1d,retail_1002,retail,hard,What is the total sales.revenue for items records where items.sku is 'SKU4'?,SELECT SUM(sa.revenue) FROM items i JOIN sales sa ON i.id = sa.item_id WHERE i.sku = 'SKU4',"SELECT SUM(sales.revenue) AS total_revenue
+FROM sales
+JOIN items ON sales.item_id = items.id
+WHERE items.sku = 'SKU4';",1,1,1,1,,,SELECT sum(revenue) FROM sales WHERE item_id = (SELECT id FROM items WHERE sku = 'SKU4'),1,1,1,1,,,SELECT sum(revenue) FROM sales WHERE item_id = (SELECT id FROM items WHERE sku = 'SKU4'),1,1,1,1,,,"SELECT SUM(sales.revenue) AS total_revenue
+FROM sales
+JOIN items ON sales.item_id = items.id
+WHERE items.sku = 'SKU4';",1,1,1,1,,
+4588f0f5-8b4e-4843-aa29-e2b1e38d6678,retail_1002,retail,easy,Show all rows in sales where sale_date is after '2024-09-01'.,SELECT * FROM sales WHERE sale_date > '2024-09-01',SELECT * FROM sales WHERE sale_date > '2024-09-01';,1,1,1,1,,,SELECT * FROM sales WHERE sale_date > '2024-09-01',1,1,1,1,,,SELECT * FROM sales WHERE sale_date > '2024-09-01',1,1,1,1,,,SELECT * FROM sales WHERE sale_date > '2024-09-01';,1,1,1,1,,
+5343ad1d-67d1-4df8-a5bd-dd03f800cd6e,retail_1002,retail,hard,List the sku of items with no sales.,SELECT i.sku FROM items i LEFT JOIN sales sa ON i.id = sa.item_id WHERE sa.id IS NULL,"SELECT i.sku
+FROM items i
+WHERE i.id NOT IN (
+    SELECT s.item_id
+    FROM sales s
+)",1,1,1,1,,,SELECT sku FROM items WHERE id NOT IN (SELECT item_id FROM sales),1,1,1,1,,,SELECT sku FROM items WHERE id NOT IN (SELECT item_id FROM sales),1,1,1,1,,,"SELECT i.sku
+FROM items i
+WHERE i.id NOT IN (
+    SELECT s.item_id
+    FROM sales s
+)",1,1,1,1,,
+797f55d1-6649-457e-9949-4dbe2ac16ef9,education_1003,education,hard,"Compute the total credits (aliased as total) per title in courses, and return title and total ordered by total descending.","WITH s AS (SELECT title, SUM(credits) AS total FROM courses GROUP BY title) SELECT title, total FROM s ORDER BY total DESC","SELECT courses.title, SUM(courses.credits) AS total
+FROM courses
+GROUP BY courses.title
+ORDER BY total DESC;",0,1,1,1,Subquery / set-op logic error,,"SELECT title , sum(credits) AS total FROM courses GROUP BY title ORDER BY total DESC",0,1,1,1,Subquery / set-op logic error,,"SELECT title , sum(credits) AS total FROM courses GROUP BY title ORDER BY total DESC",0,1,1,1,Subquery / set-op logic error,,"SELECT courses.title, SUM(courses.credits) AS total
+FROM courses
+GROUP BY courses.title
+ORDER BY total DESC;",0,1,1,1,Subquery / set-op logic error,
+d01ab9f9-cee5-4ac4-9870-fafdeb9c3c62,education_1003,education,hard,List each term in enrollments and its average score where the average score is greater than 60.,"SELECT term, AVG(score) FROM enrollments GROUP BY term HAVING AVG(score) > 60","SELECT term, AVG(score) AS average_score
+FROM enrollments
+WHERE score > 60
+GROUP BY term",0,1,1,1,GROUP BY / HAVING / aggregation error,,"SELECT term , avg(score) FROM enrollments GROUP BY term HAVING avg(score) > 60",1,1,1,1,,,"SELECT term , avg(score) FROM enrollments GROUP BY term HAVING avg(score) > 60",1,1,1,1,,,"SELECT term, AVG(score) AS average_score
+FROM enrollments
+WHERE score > 60
+GROUP BY term",0,1,1,1,GROUP BY / HAVING / aggregation error,
+52430276-8c49-45f0-bbf7-6a3aaeeb53dd,education_1003,education,hard,Join schools and courses on schools.id = courses.school_id and return schools.name and courses.credits.,"SELECT sc.name, c.credits FROM schools sc JOIN courses c ON sc.id = c.school_id","SELECT schools.name, courses.credits FROM schools JOIN courses ON schools.id = courses.school_id;",1,1,1,1,,,"SELECT name , credits FROM schools JOIN courses ON schools.id = courses.school_id",1,1,1,1,,,"SELECT name , credits FROM schools JOIN courses ON schools.id = courses.school_id",1,1,1,1,,,"SELECT schools.name, courses.credits
+FROM schools
+JOIN courses ON schools.id = courses.school_id;",1,1,1,1,,
+35c10061-5d24-44b6-ac5e-584ae9f0d066,education_1003,education,easy,Return all columns from students where grade is less than 9.,SELECT * FROM students WHERE grade < 9,SELECT * FROM students WHERE grade < 9;,1,1,1,1,,,SELECT * FROM students WHERE grade < 9,1,1,1,1,,,SELECT * FROM students WHERE grade < 9,1,1,1,1,,,SELECT * FROM students WHERE grade < 9;,1,1,1,1,,
+c8ccf685-226f-403b-ad31-d5bf5c21c841,education_1003,education,easy,What is the maximum credits in courses?,SELECT MAX(credits) FROM courses,SELECT MAX(credits) FROM courses;,1,1,1,1,,,SELECT max(credits) FROM courses,1,1,1,1,,,SELECT max(credits) FROM courses,1,1,1,1,,,SELECT MAX(credits) FROM courses;,1,1,1,1,,
+0f7807d3-3052-41af-8b2c-ebee141a8a96,education_1003,education,easy,Return all columns for students where name equals 'stu9'.,SELECT * FROM students WHERE name = 'stu9',SELECT * FROM students WHERE name = 'stu9';,1,1,1,1,,,"SELECT * FROM students WHERE name = ""stu9""",1,1,1,0,,,"SELECT * FROM students WHERE name = ""stu9""",1,1,1,0,,,SELECT * FROM students WHERE name = 'stu9';,1,1,1,1,,
+75010d7c-6ac8-444c-9b05-37db4e8ebf13,education_1003,education,easy,Return the total row count of courses.,SELECT COUNT(*) FROM courses,SELECT COUNT(*) FROM courses,1,1,1,1,,,SELECT count(*) FROM courses,1,1,1,1,,,SELECT count(*) FROM courses,1,1,1,1,,,SELECT COUNT(*) FROM courses,1,1,1,1,,
+4ff2d597-0b28-44c8-833e-5caae729a62d,education_1003,education,hard,Select all columns from students plus a RANK() column named rnk ordered by grade descending.,"SELECT *, RANK() OVER (ORDER BY grade DESC) AS rnk FROM students","SELECT 
+    students.id, 
+    students.school_id, 
+    students.name, 
+    students.grade, 
+    students.enrolled_date, 
+    RANK() OVER (ORDER BY students.grade DESC) AS rnk
+FROM 
+    students",1,1,1,1,,,"SELECT id , name , grade , RANK() OVER (ORDER BY grade DESC) AS rnk FROM students",0,1,1,1,ORDER BY / LIMIT / column mismatch,,"SELECT id , name , grade , RANK() OVER (ORDER BY grade DESC) AS rnk FROM students",0,1,1,1,ORDER BY / LIMIT / column mismatch,,"SELECT 
+    students.id, 
+    students.school_id, 
+    students.name, 
+    students.grade, 
+    students.enrolled_date, 
+    RANK() OVER (ORDER BY students.grade DESC) AS rnk
+FROM 
+    students",1,1,1,1,,
+97af0bef-5d8a-48db-94ef-0fd97a5cb912,education_1003,education,easy,Return all columns from students where grade is at most 10.,SELECT * FROM students WHERE grade <= 10,SELECT * FROM students WHERE grade <= 10;,1,1,1,1,,,SELECT * FROM students WHERE grade <= 10,1,1,1,1,,,SELECT * FROM students WHERE grade <= 10,1,1,1,1,,,SELECT * FROM students WHERE grade <= 10;,1,1,1,1,,
+a6e565c7-9274-4139-b725-82f86d02926e,education_1003,education,easy,Return all columns for students where name equals 'stu17'.,SELECT * FROM students WHERE name = 'stu17',SELECT * FROM students WHERE name = 'stu17';,1,1,1,1,,,"SELECT * FROM students WHERE name = ""stu17""",1,1,1,0,,,"SELECT * FROM students WHERE name = ""stu17""",1,1,1,0,,,SELECT * FROM students WHERE name = 'stu17';,1,1,1,1,,
+a9e8fd5a-fbd1-49a2-8a2e-9dc83c7de43e,education_1003,education,easy,Count the number of rows in courses where title is 'course10'.,SELECT COUNT(*) FROM courses WHERE title = 'course10',SELECT COUNT(*) FROM courses WHERE title = 'course10';,1,1,1,1,,,"SELECT count(*) FROM courses WHERE title = ""course10""",1,1,1,0,,,"SELECT count(*) FROM courses WHERE title = ""course10""",1,1,1,0,,,SELECT COUNT(*) FROM courses WHERE title = 'course10';,1,1,1,1,,
+23af4a4d-8d6c-45bb-ae65-ae990e024d76,education_1003,education,hard,Join schools and students on schools.id = students.school_id and return schools.city and students.name.,"SELECT sc.city, st.name FROM schools sc JOIN students st ON sc.id = st.school_id","SELECT schools.city, students.name FROM schools JOIN students ON schools.id = students.school_id;",1,1,1,1,,,"SELECT city , name FROM schools JOIN students ON schools.id = students.school_id",0,1,1,1,Syntax or ambiguity error,ambiguous column name: name,"SELECT city , name FROM schools JOIN students ON schools.id = students.school_id",0,1,1,1,Syntax or ambiguity error,ambiguous column name: name,"SELECT schools.city, students.name FROM schools JOIN students ON schools.id = students.school_id;",1,1,1,1,,
+948bef4a-b253-4da7-a12f-36bc9d22b263,travel_1004,travel,easy,Show all rows in bookings where booking_date is after '2024-03-01'.,SELECT * FROM bookings WHERE booking_date > '2024-03-01',SELECT * FROM bookings WHERE booking_date > '2024-03-01';,1,1,1,1,,,SELECT * FROM bookings WHERE booking_date > '2024-03-01',1,1,1,1,,,SELECT * FROM bookings WHERE booking_date > '2024-03-01',1,1,1,1,,,SELECT * FROM bookings WHERE booking_date > '2024-03-01';,1,1,1,1,,
+d6693877-7ec9-4439-8b22-11119f79e9f7,travel_1004,travel,easy,Find all columns in bookings where booking_date is between '2024-07-01' and '2024-12-31' inclusive.,SELECT * FROM bookings WHERE booking_date BETWEEN '2024-07-01' AND '2024-12-31',SELECT * FROM bookings WHERE booking_date BETWEEN '2024-07-01' AND '2024-12-31';,1,1,1,1,,,SELECT * FROM bookings WHERE booking_date BETWEEN '2024-07-01' AND '2024-12-31',1,1,1,1,,,SELECT * FROM bookings WHERE booking_date BETWEEN '2024-07-01' AND '2024-12-31',1,1,1,1,,,SELECT * FROM bookings WHERE booking_date BETWEEN '2024-07-01' AND '2024-12-31';,1,1,1,1,,

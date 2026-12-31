@@ -1,0 +1,20 @@
+base_checkpoint: checkpoints/sft_merged
+train_data: data/spider_train_grpo.jsonl
+output_dir: checkpoints/grpo_adapter
+dtype: bfloat16
+max_prompt_length: 780
+max_completion_length: 100
+num_generations: 4
+temperature: 0.8
+top_p: 0.95
+kl_beta: 0.04
+lora_r: 16
+lora_alpha: 32
+lora_dropout: 0.0
+target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+learning_rate: 1.2e-5
+gradient_accumulation_steps: 2
+max_grad_norm: 1.0
+max_steps: 32
+logging_steps: 2
+seed: 42

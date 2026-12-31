@@ -1,0 +1,127 @@
+{
+  "config": {
+    "base_model": "Qwen/Qwen3-1.7B",
+    "train_data": "data/spider_train_sft.jsonl",
+    "val_data": "data/spider_val.jsonl",
+    "output_dir": "checkpoints/sft_adapter",
+    "dtype": "bfloat16",
+    "gradient_checkpointing": true,
+    "max_seq_length": 800,
+    "max_examples": 280,
+    "max_val_examples": 30,
+    "enable_thinking": false,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "learning_rate": 0.00015,
+    "weight_decay": 0.01,
+    "num_train_epochs": 1,
+    "gradient_accumulation_steps": 8,
+    "warmup_ratio": 0.08,
+    "max_grad_norm": 1.0,
+    "logging_steps": 5,
+    "eval_steps": 7,
+    "seed": 42
+  },
+  "summary": {
+    "device": "mps",
+    "dtype": "bfloat16",
+    "num_examples": 280,
+    "num_val_examples": 30,
+    "steps": 35,
+    "best_val_loss": 0.163,
+    "wall_time_min": 24.86,
+    "output_dir": "checkpoints/sft_adapter"
+  },
+  "log_history": [
+    {
+      "step": 0,
+      "eval_loss": 1.7254
+    },
+    {
+      "step": 1,
+      "epoch": 1,
+      "loss": 2.0556,
+      "lr": 7.5e-05,
+      "grad_norm": 12.1187
+    },
+    {
+      "step": 5,
+      "epoch": 1,
+      "loss": 0.9814,
+      "lr": 0.00014864,
+      "grad_norm": 5.0887
+    },
+    {
+      "step": 7,
+      "eval_loss": 0.3499
+    },
+    {
+      "step": 10,
+      "epoch": 1,
+      "loss": 0.4093,
+      "lr": 0.00013395,
+      "grad_norm": 1.4799
+    },
+    {
+      "step": 14,
+      "eval_loss": 0.207
+    },
+    {
+      "step": 15,
+      "epoch": 1,
+      "loss": 0.2742,
+      "lr": 0.00010616,
+      "grad_norm": 1.2908
+    },
+    {
+      "step": 20,
+      "epoch": 1,
+      "loss": 0.4643,
+      "lr": 7.143e-05,
+      "grad_norm": 1.5201
+    },
+    {
+      "step": 21,
+      "eval_loss": 0.1811
+    },
+    {
+      "step": 25,
+      "epoch": 1,
+      "loss": 0.2837,
+      "lr": 3.75e-05,
+      "grad_norm": 1.7957
+    },
+    {
+      "step": 28,
+      "eval_loss": 0.1651
+    },
+    {
+      "step": 30,
+      "epoch": 1,
+      "loss": 0.2106,
+      "lr": 1.191e-05,
+      "grad_norm": 0.8162
+    },
+    {
+      "step": 35,
+      "epoch": 1,
+      "loss": 0.2514,
+      "lr": 3.4e-07,
+      "grad_norm": 1.3816
+    },
+    {
+      "step": 35,
+      "eval_loss": 0.163
+    }
+  ]
+}

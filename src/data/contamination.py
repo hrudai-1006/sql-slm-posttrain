@@ -1,4 +1,4 @@
-"""DB-level split enforcement and leakage audit."""
+"""DB-level split enforcement and leakage audit across train, val, and test splits."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def ngrams(text: str, n: int = 13) -> set[str]:
     toks = normalize_text(text).split()
     if len(toks) < n:
         return set()
-    return set(" ".join(toks[i : i + n]) for i in range(len(toks) - n + 1))
+    return {" ".join(toks[i : i + n]) for i in range(len(toks) - n + 1)}
 
 
 def audit(train_paths: list[str], test_path: str, out_path: str) -> dict[str, Any]:
@@ -39,13 +39,11 @@ def audit(train_paths: list[str], test_path: str, out_path: str) -> dict[str, An
     test_dbs = {r.get("db_id") for r in test_recs}
     shared_dbs = train_dbs & test_dbs
 
-    # exact question leaks
     train_qs = {normalize_text(r["question"]) for r in train_recs}
     test_qs = {normalize_text(r["question"]) for r in test_recs}
     exact_q_leaks = train_qs & test_qs
 
-    # 13-gram overlap
-    train_ngrams = set()
+    train_ngrams: set[str] = set()
     for r in train_recs:
         train_ngrams |= ngrams(r["question"] + " " + r["sql"], 13)
     test_ngram_hits = 0
@@ -53,18 +51,19 @@ def audit(train_paths: list[str], test_path: str, out_path: str) -> dict[str, An
         if ngrams(r["question"] + " " + r["sql"], 13) & train_ngrams:
             test_ngram_hits += 1
 
-    # normalized sql exact
     train_sqls = {normalize_text(r["sql"]) for r in train_recs}
     test_sqls = {normalize_text(r["sql"]) for r in test_recs}
     sql_leaks = train_sqls & test_sqls
 
     report = {
+        "train_files": train_paths,
+        "test_file": test_path,
         "train_examples": len(train_recs),
         "test_examples": len(test_recs),
         "train_dbs": len(train_dbs),
         "test_dbs": len(test_dbs),
         "shared_db_schemas": len(shared_dbs),
-        "shared_db_list": sorted(shared_dbs),
+        "shared_db_list": sorted(d for d in shared_dbs if d is not None),
         "exact_question_leaks": len(exact_q_leaks),
         "exact_sql_leaks": len(sql_leaks),
         "test_examples_with_13gram_overlap": test_ngram_hits,

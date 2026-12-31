@@ -1,7 +1,10 @@
-# Decisions
+# Engineering Decisions
 
-- SQLite Execution Accuracy over exact string match: result-set comparison is invariant to formatting/aliasing.
-- SFT before GRPO: establish format/schema competence before verifier-driven RL.
-- Reward weights: format 0.2, syntax/safety 0.3/-0.5, schema 0.2, EX 1.5/+0.1 to prioritize correctness and penalize unsafe SQL.
-- Contamination: strict DB-level split plus exact question/SQL leak checks; held-out domains disjoint.
-- Latency vs accuracy: 4-bit QLoRA and optional GGUF/MLX for local inference.
+- **SQLite Execution Accuracy (EX) over exact string match:** Result-set comparison (order-sensitive when `ORDER BY`/`LIMIT` is present, multiset otherwise, float rounded to 6 decimals) is invariant to formatting, aliasing, and equivalent SQL rewrites.
+- **Real Spider SQLite DBs + fixed unambiguous synthetic OOD suite:** Early synthetic templates contained underspecified prompts (e.g., `"Join select."`, `"Filter flights."`). We rewrote the synthetic generator so every query explicitly names all tables, columns, thresholds, and literals, and added the official Spider benchmark (`train_spider.json` / `dev.json`, SHA256-verified, CC-BY-SA-4.0) for real multi-table cross-domain evaluation.
+- **Strict DB-level contamination safety:** Train, val, and test splits share zero database schemas, zero exact questions, and zero exact SQL queries (`0` 13-gram overlap on Spider `dev.json`).
+- **Completion-only LoRA SFT with Qwen3 `<think>` disabled:** Prompt tokens are masked with `-100` and `lm_head` is computed strictly on completion positions (`<sql>...</sql><|im_end|>`) — fixing prompt-loss dilution, missing EOS stopping, and `<think>` token budget overflow while speeding up MPS training ~1.6x.
+- **Merge SFT before GRPO (RLVR):** Stage 2 loads `checkpoints/sft_merged` as the frozen base policy and trains a fresh LoRA adapter on top so `model.disable_adapter()` yields the exact KL reference with zero extra VRAM.
+- **Native C-level SQLite sandbox:** Uses `file:?mode=ro`, `PRAGMA query_only=ON`, `sqlite3.set_authorizer` (SELECT/READ/FUNCTION/RECURSIVE only), `set_progress_handler` timeout, row cap, and LRU-cached gold results (~200x faster than spawning a Python subprocess per rollout during GRPO).
+- **Reward weights:** format `+0.2`, syntax/safety/`EXPLAIN` `+0.3 / -0.5`, alias/CTE-aware schema `+0.2`, execution accuracy `+1.5` (EX=1) / `+0.1` (executes safely).
+- **Zero-key local reproducibility (Apple M4 16 GB MPS):** SFT, GRPO, merging, evaluation, charts, reports, and FastAPI Workbench all run locally with zero external API keys; CUDA/Colab/Kaggle/Modal paths remain available for full multi-epoch scaling.
