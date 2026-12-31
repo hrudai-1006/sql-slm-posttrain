@@ -126,8 +126,9 @@ def train_grpo_loop(cfg: dict, data_path: str, device: str, metrics_out: str = "
     dtype_name = cfg.get("dtype", "auto")
     if dtype_name == "auto":
         if device == "cuda":
-            dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
-            dtype_name = "bfloat16" if dtype == torch.bfloat16 else "float16"
+            use_bf16 = torch.cuda.is_bf16_supported() and torch.cuda.get_device_capability()[0] >= 8
+            dtype = torch.bfloat16 if use_bf16 else torch.float16
+            dtype_name = "bfloat16" if use_bf16 else "float16"
         else:
             dtype = torch.bfloat16
             dtype_name = "bfloat16"

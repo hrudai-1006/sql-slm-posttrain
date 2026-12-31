@@ -46,7 +46,7 @@ def load_jsonl(path: str) -> list[dict]:
 def resolve_dtype(dtype_name: str, device: str) -> tuple[torch.dtype, str]:
     if dtype_name == "auto":
         if device == "cuda":
-            if torch.cuda.is_bf16_supported():
+            if torch.cuda.is_bf16_supported() and torch.cuda.get_device_capability()[0] >= 8:
                 return torch.bfloat16, "bfloat16"
             return torch.float16, "float16"
         if device == "mps":

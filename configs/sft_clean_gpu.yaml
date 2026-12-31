@@ -5,21 +5,21 @@ output_dir: checkpoints/sft_clean_adapter
 metrics_out: reports/sft_train_metrics.json
 dtype: auto
 gradient_checkpointing: true
-max_seq_length: 1200
-max_examples: 4500
-max_val_examples: 100
+max_seq_length: 1024
+max_examples: 2000
+max_val_examples: 80
 enable_thinking: false
 lora_r: 16
 lora_alpha: 32
 lora_dropout: 0.05
 target_modules: ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
-learning_rate: 6.0e-5
+learning_rate: 8.0e-5
 weight_decay: 0.01
-num_train_epochs: 2
+num_train_epochs: 1
 per_device_train_batch_size: 4
 gradient_accumulation_steps: 4
 warmup_ratio: 0.06
 max_grad_norm: 1.0
 logging_steps: 10
-eval_steps: 100
+eval_steps: 25
 seed: 42
