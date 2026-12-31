@@ -2,6 +2,7 @@
 
 **Model:** `Qwen/Qwen3-1.7B` (post-trained with completion-only LoRA SFT and verifier-driven GRPO)  
 **Primary benchmark:** Official Spider 1.0 `dev.json` SQLite databases (CC-BY-SA-4.0, SHA256 verified)  
+**Live Streamlit demo:** https://sql-slm-posttrain-nmapygpvzi2efvmx95erpm.streamlit.app/  
 **Secondary benchmark:** Rewritten, unambiguous synthetic OOD suite (`retail`, `education`, `travel`)  
 **Hardware used for completed runs:** Local Apple M4 (16 GB RAM, MPS, zero API keys, zero cloud spend)
 

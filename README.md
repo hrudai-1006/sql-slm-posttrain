@@ -1,6 +1,8 @@
 # sql-slm-posttrain
 
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hrudai-1006/sql-slm-posttrain/blob/main/notebooks/colab_train.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/hrudai-1006/sql-slm-posttrain/blob/main/notebooks/colab_train.ipynb) [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://sql-slm-posttrain-nmapygpvzi2efvmx95erpm.streamlit.app/)
+
+**Live demo:** https://sql-slm-posttrain-nmapygpvzi2efvmx95erpm.streamlit.app/
 
 Post-training **`Qwen/Qwen3-1.7B`** for read-only SQLite Text-to-SQL using completion-only LoRA SFT and verifier-driven GRPO. Every query is graded by executing it against real, unseen SQLite databases inside a read-only sandbox — not by matching SQL text.
 
