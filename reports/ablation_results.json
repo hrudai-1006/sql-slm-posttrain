@@ -5,485 +5,386 @@
       "variant": "base",
       "backend": "transformers",
       "model": "Qwen/Qwen3-1.7B",
-      "n": 100,
-      "ex_pct": 61.0,
+      "n": 956,
+      "ex_pct": 56.49,
       "ex_ci95": [
-        52.0,
-        70.0
+        53.24,
+        59.73
       ],
-      "format_pct": 100.0,
-      "syntax_pct": 100.0,
-      "read_only_pct": 100.0,
-      "schema_pct": 97.0,
+      "format_pct": 98.22,
+      "syntax_pct": 98.22,
+      "read_only_pct": 98.22,
+      "schema_pct": 94.25,
       "by_difficulty": {
         "easy": {
-          "n": 29,
-          "ex_pct": 89.66
+          "n": 305,
+          "ex_pct": 79.67
         },
         "hard": {
-          "n": 28,
-          "ex_pct": 28.57
+          "n": 258,
+          "ex_pct": 32.56
         },
         "medium": {
-          "n": 43,
-          "ex_pct": 62.79
+          "n": 393,
+          "ex_pct": 54.2
         }
       },
       "failure_buckets": {
-        "JOIN / multi-table logic error": 12,
-        "Hallucinated column or table": 10,
-        "GROUP BY / HAVING / aggregation error": 6,
-        "Missed JOIN": 4,
-        "ORDER BY / LIMIT / column mismatch": 2,
-        "Subquery / set-op logic error": 2,
-        "WHERE filter / literal mismatch": 2,
-        "Syntax or ambiguity error": 1
+        "JOIN / multi-table logic error": 132,
+        "Hallucinated column or table": 77,
+        "Missed JOIN": 55,
+        "GROUP BY / HAVING / aggregation error": 51,
+        "Subquery / set-op logic error": 26,
+        "WHERE filter / literal mismatch": 19,
+        "Projection / semantic mismatch": 17,
+        "Format / missing <sql> tag": 17,
+        "Syntax or ambiguity error": 11,
+        "ORDER BY / LIMIT / column mismatch": 11
       },
-      "p50_latency_ms": 4360.7,
-      "p95_latency_ms": 21849.12,
-      "throughput_tps_mean": 1.88
+      "p50_latency_ms": 353.29,
+      "p95_latency_ms": 840.29,
+      "throughput_tps_mean": 6.07
     },
     {
-      "variant": "sft",
+      "variant": "sft_clean",
       "backend": "transformers",
-      "model": "checkpoints/sft_merged",
-      "n": 100,
-      "ex_pct": 50.0,
+      "model": "checkpoints/sft_clean_merged",
+      "n": 956,
+      "ex_pct": 61.61,
       "ex_ci95": [
-        41.0,
-        60.0
+        58.26,
+        64.85
       ],
-      "format_pct": 100.0,
-      "syntax_pct": 100.0,
-      "read_only_pct": 100.0,
-      "schema_pct": 61.0,
+      "format_pct": 99.9,
+      "syntax_pct": 99.9,
+      "read_only_pct": 99.9,
+      "schema_pct": 94.56,
       "by_difficulty": {
         "easy": {
-          "n": 29,
-          "ex_pct": 96.55
+          "n": 305,
+          "ex_pct": 83.28
         },
         "hard": {
-          "n": 28,
-          "ex_pct": 14.29
+          "n": 258,
+          "ex_pct": 43.02
         },
         "medium": {
-          "n": 43,
-          "ex_pct": 41.86
+          "n": 393,
+          "ex_pct": 57.0
         }
       },
       "failure_buckets": {
-        "Hallucinated column or table": 30,
-        "Missed JOIN": 7,
-        "JOIN / multi-table logic error": 5,
-        "GROUP BY / HAVING / aggregation error": 4,
-        "Subquery / set-op logic error": 2,
-        "ORDER BY / LIMIT / column mismatch": 1,
-        "WHERE filter / literal mismatch": 1
+        "JOIN / multi-table logic error": 122,
+        "Hallucinated column or table": 114,
+        "Missed JOIN": 48,
+        "GROUP BY / HAVING / aggregation error": 24,
+        "Subquery / set-op logic error": 17,
+        "WHERE filter / literal mismatch": 15,
+        "Projection / semantic mismatch": 11,
+        "Syntax or ambiguity error": 8,
+        "ORDER BY / LIMIT / column mismatch": 7,
+        "Format / missing <sql> tag": 1
       },
-      "p50_latency_ms": 4458.36,
-      "p95_latency_ms": 18671.57,
-      "throughput_tps_mean": 1.61
+      "p50_latency_ms": 304.55,
+      "p95_latency_ms": 727.55,
+      "throughput_tps_mean": 5.84
     },
     {
-      "variant": "sft_grpo",
+      "variant": "sft_clean_grpo",
       "backend": "transformers",
-      "model": "checkpoints/grpo_merged",
-      "n": 100,
-      "ex_pct": 52.0,
+      "model": "checkpoints/grpo_clean_merged",
+      "n": 956,
+      "ex_pct": 62.13,
       "ex_ci95": [
-        42.0,
-        62.0
+        58.89,
+        65.38
       ],
       "format_pct": 100.0,
       "syntax_pct": 100.0,
       "read_only_pct": 100.0,
-      "schema_pct": 66.0,
+      "schema_pct": 94.46,
       "by_difficulty": {
         "easy": {
-          "n": 29,
-          "ex_pct": 96.55
+          "n": 305,
+          "ex_pct": 83.28
         },
         "hard": {
-          "n": 28,
-          "ex_pct": 14.29
+          "n": 258,
+          "ex_pct": 43.8
         },
         "medium": {
-          "n": 43,
-          "ex_pct": 46.51
+          "n": 393,
+          "ex_pct": 57.76
         }
       },
       "failure_buckets": {
-        "Hallucinated column or table": 27,
-        "Missed JOIN": 7,
-        "JOIN / multi-table logic error": 6,
-        "GROUP BY / HAVING / aggregation error": 4,
-        "Subquery / set-op logic error": 2,
-        "ORDER BY / LIMIT / column mismatch": 1,
-        "WHERE filter / literal mismatch": 1
+        "JOIN / multi-table logic error": 126,
+        "Hallucinated column or table": 113,
+        "Missed JOIN": 43,
+        "GROUP BY / HAVING / aggregation error": 23,
+        "Subquery / set-op logic error": 17,
+        "WHERE filter / literal mismatch": 15,
+        "Projection / semantic mismatch": 11,
+        "Syntax or ambiguity error": 8,
+        "ORDER BY / LIMIT / column mismatch": 6
       },
-      "p50_latency_ms": 4678.52,
-      "p95_latency_ms": 18745.36,
-      "throughput_tps_mean": 1.63
-    },
-    {
-      "variant": "grpo_direct",
-      "backend": "transformers",
-      "model": "checkpoints/rlvr_direct_merged",
-      "n": 100,
-      "ex_pct": 60.0,
-      "ex_ci95": [
-        51.0,
-        69.0
-      ],
-      "format_pct": 100.0,
-      "syntax_pct": 100.0,
-      "read_only_pct": 100.0,
-      "schema_pct": 96.0,
-      "by_difficulty": {
-        "easy": {
-          "n": 29,
-          "ex_pct": 89.66
-        },
-        "hard": {
-          "n": 28,
-          "ex_pct": 28.57
-        },
-        "medium": {
-          "n": 43,
-          "ex_pct": 60.47
-        }
-      },
-      "failure_buckets": {
-        "JOIN / multi-table logic error": 12,
-        "Missed JOIN": 8,
-        "Hallucinated column or table": 8,
-        "GROUP BY / HAVING / aggregation error": 5,
-        "ORDER BY / LIMIT / column mismatch": 2,
-        "Subquery / set-op logic error": 2,
-        "WHERE filter / literal mismatch": 2,
-        "Syntax or ambiguity error": 1
-      },
-      "p50_latency_ms": 4837.0,
-      "p95_latency_ms": 11543.12,
-      "throughput_tps_mean": 1.68
+      "p50_latency_ms": 297.13,
+      "p95_latency_ms": 724.83,
+      "throughput_tps_mean": 5.85
     }
   ],
   "suites": {
     "spider_test": {
       "suite": "spider_test",
-      "test_path": "data/spider_test_subset.jsonl",
-      "n": 100,
+      "test_path": "data/spider_test.jsonl",
+      "n": 956,
       "results": [
         {
           "variant": "base",
           "backend": "transformers",
           "model": "Qwen/Qwen3-1.7B",
-          "n": 100,
-          "ex_pct": 61.0,
+          "n": 956,
+          "ex_pct": 56.49,
           "ex_ci95": [
-            52.0,
-            70.0
+            53.24,
+            59.73
           ],
-          "format_pct": 100.0,
-          "syntax_pct": 100.0,
-          "read_only_pct": 100.0,
-          "schema_pct": 97.0,
+          "format_pct": 98.22,
+          "syntax_pct": 98.22,
+          "read_only_pct": 98.22,
+          "schema_pct": 94.25,
           "by_difficulty": {
             "easy": {
-              "n": 29,
-              "ex_pct": 89.66
+              "n": 305,
+              "ex_pct": 79.67
             },
             "hard": {
-              "n": 28,
-              "ex_pct": 28.57
+              "n": 258,
+              "ex_pct": 32.56
             },
             "medium": {
-              "n": 43,
-              "ex_pct": 62.79
+              "n": 393,
+              "ex_pct": 54.2
             }
           },
           "failure_buckets": {
-            "JOIN / multi-table logic error": 12,
-            "Hallucinated column or table": 10,
-            "GROUP BY / HAVING / aggregation error": 6,
-            "Missed JOIN": 4,
-            "ORDER BY / LIMIT / column mismatch": 2,
-            "Subquery / set-op logic error": 2,
-            "WHERE filter / literal mismatch": 2,
-            "Syntax or ambiguity error": 1
+            "JOIN / multi-table logic error": 132,
+            "Hallucinated column or table": 77,
+            "Missed JOIN": 55,
+            "GROUP BY / HAVING / aggregation error": 51,
+            "Subquery / set-op logic error": 26,
+            "WHERE filter / literal mismatch": 19,
+            "Projection / semantic mismatch": 17,
+            "Format / missing <sql> tag": 17,
+            "Syntax or ambiguity error": 11,
+            "ORDER BY / LIMIT / column mismatch": 11
           },
-          "p50_latency_ms": 4360.7,
-          "p95_latency_ms": 21849.12,
-          "throughput_tps_mean": 1.88
+          "p50_latency_ms": 353.29,
+          "p95_latency_ms": 840.29,
+          "throughput_tps_mean": 6.07
         },
         {
-          "variant": "sft",
+          "variant": "sft_clean",
           "backend": "transformers",
-          "model": "checkpoints/sft_merged",
-          "n": 100,
-          "ex_pct": 50.0,
+          "model": "checkpoints/sft_clean_merged",
+          "n": 956,
+          "ex_pct": 61.61,
           "ex_ci95": [
-            41.0,
-            60.0
+            58.26,
+            64.85
           ],
-          "format_pct": 100.0,
-          "syntax_pct": 100.0,
-          "read_only_pct": 100.0,
-          "schema_pct": 61.0,
+          "format_pct": 99.9,
+          "syntax_pct": 99.9,
+          "read_only_pct": 99.9,
+          "schema_pct": 94.56,
           "by_difficulty": {
             "easy": {
-              "n": 29,
-              "ex_pct": 96.55
+              "n": 305,
+              "ex_pct": 83.28
             },
             "hard": {
-              "n": 28,
-              "ex_pct": 14.29
+              "n": 258,
+              "ex_pct": 43.02
             },
             "medium": {
-              "n": 43,
-              "ex_pct": 41.86
+              "n": 393,
+              "ex_pct": 57.0
             }
           },
           "failure_buckets": {
-            "Hallucinated column or table": 30,
-            "Missed JOIN": 7,
-            "JOIN / multi-table logic error": 5,
-            "GROUP BY / HAVING / aggregation error": 4,
-            "Subquery / set-op logic error": 2,
-            "ORDER BY / LIMIT / column mismatch": 1,
-            "WHERE filter / literal mismatch": 1
+            "JOIN / multi-table logic error": 122,
+            "Hallucinated column or table": 114,
+            "Missed JOIN": 48,
+            "GROUP BY / HAVING / aggregation error": 24,
+            "Subquery / set-op logic error": 17,
+            "WHERE filter / literal mismatch": 15,
+            "Projection / semantic mismatch": 11,
+            "Syntax or ambiguity error": 8,
+            "ORDER BY / LIMIT / column mismatch": 7,
+            "Format / missing <sql> tag": 1
           },
-          "p50_latency_ms": 4458.36,
-          "p95_latency_ms": 18671.57,
-          "throughput_tps_mean": 1.61
+          "p50_latency_ms": 304.55,
+          "p95_latency_ms": 727.55,
+          "throughput_tps_mean": 5.84
         },
         {
-          "variant": "sft_grpo",
+          "variant": "sft_clean_grpo",
           "backend": "transformers",
-          "model": "checkpoints/grpo_merged",
-          "n": 100,
-          "ex_pct": 52.0,
+          "model": "checkpoints/grpo_clean_merged",
+          "n": 956,
+          "ex_pct": 62.13,
           "ex_ci95": [
-            42.0,
-            62.0
+            58.89,
+            65.38
           ],
           "format_pct": 100.0,
           "syntax_pct": 100.0,
           "read_only_pct": 100.0,
-          "schema_pct": 66.0,
+          "schema_pct": 94.46,
           "by_difficulty": {
             "easy": {
-              "n": 29,
-              "ex_pct": 96.55
+              "n": 305,
+              "ex_pct": 83.28
             },
             "hard": {
-              "n": 28,
-              "ex_pct": 14.29
+              "n": 258,
+              "ex_pct": 43.8
             },
             "medium": {
-              "n": 43,
-              "ex_pct": 46.51
+              "n": 393,
+              "ex_pct": 57.76
             }
           },
           "failure_buckets": {
-            "Hallucinated column or table": 27,
-            "Missed JOIN": 7,
-            "JOIN / multi-table logic error": 6,
-            "GROUP BY / HAVING / aggregation error": 4,
-            "Subquery / set-op logic error": 2,
-            "ORDER BY / LIMIT / column mismatch": 1,
-            "WHERE filter / literal mismatch": 1
+            "JOIN / multi-table logic error": 126,
+            "Hallucinated column or table": 113,
+            "Missed JOIN": 43,
+            "GROUP BY / HAVING / aggregation error": 23,
+            "Subquery / set-op logic error": 17,
+            "WHERE filter / literal mismatch": 15,
+            "Projection / semantic mismatch": 11,
+            "Syntax or ambiguity error": 8,
+            "ORDER BY / LIMIT / column mismatch": 6
           },
-          "p50_latency_ms": 4678.52,
-          "p95_latency_ms": 18745.36,
-          "throughput_tps_mean": 1.63
-        },
-        {
-          "variant": "grpo_direct",
-          "backend": "transformers",
-          "model": "checkpoints/rlvr_direct_merged",
-          "n": 100,
-          "ex_pct": 60.0,
-          "ex_ci95": [
-            51.0,
-            69.0
-          ],
-          "format_pct": 100.0,
-          "syntax_pct": 100.0,
-          "read_only_pct": 100.0,
-          "schema_pct": 96.0,
-          "by_difficulty": {
-            "easy": {
-              "n": 29,
-              "ex_pct": 89.66
-            },
-            "hard": {
-              "n": 28,
-              "ex_pct": 28.57
-            },
-            "medium": {
-              "n": 43,
-              "ex_pct": 60.47
-            }
-          },
-          "failure_buckets": {
-            "JOIN / multi-table logic error": 12,
-            "Missed JOIN": 8,
-            "Hallucinated column or table": 8,
-            "GROUP BY / HAVING / aggregation error": 5,
-            "ORDER BY / LIMIT / column mismatch": 2,
-            "Subquery / set-op logic error": 2,
-            "WHERE filter / literal mismatch": 2,
-            "Syntax or ambiguity error": 1
-          },
-          "p50_latency_ms": 4837.0,
-          "p95_latency_ms": 11543.12,
-          "throughput_tps_mean": 1.68
+          "p50_latency_ms": 297.13,
+          "p95_latency_ms": 724.83,
+          "throughput_tps_mean": 5.85
         }
       ]
     },
     "synthetic_ood": {
       "suite": "synthetic_ood",
       "test_path": "data/test.jsonl",
-      "n": 50,
+      "n": 275,
       "results": [
         {
           "variant": "base",
           "backend": "transformers",
           "model": "Qwen/Qwen3-1.7B",
-          "n": 50,
-          "ex_pct": 92.0,
+          "n": 275,
+          "ex_pct": 93.09,
           "ex_ci95": [
-            84.0,
-            98.0
+            89.82,
+            96.0
           ],
           "format_pct": 100.0,
           "syntax_pct": 100.0,
           "read_only_pct": 100.0,
-          "schema_pct": 98.0,
+          "schema_pct": 98.91,
           "by_difficulty": {
             "easy": {
-              "n": 29,
-              "ex_pct": 100.0
+              "n": 151,
+              "ex_pct": 99.34
             },
             "hard": {
-              "n": 21,
-              "ex_pct": 80.95
+              "n": 124,
+              "ex_pct": 85.48
             }
           },
           "failure_buckets": {
-            "ORDER BY / LIMIT / column mismatch": 1,
-            "Hallucinated column or table": 1,
-            "Subquery / set-op logic error": 1,
-            "GROUP BY / HAVING / aggregation error": 1
+            "JOIN / multi-table logic error": 5,
+            "Subquery / set-op logic error": 4,
+            "Hallucinated column or table": 3,
+            "ORDER BY / LIMIT / column mismatch": 2,
+            "GROUP BY / HAVING / aggregation error": 2,
+            "Missed JOIN": 2,
+            "Projection / semantic mismatch": 1
           },
-          "p50_latency_ms": 3256.2,
-          "p95_latency_ms": 4524.59,
-          "throughput_tps_mean": 2.27
+          "p50_latency_ms": 241.93,
+          "p95_latency_ms": 384.49,
+          "throughput_tps_mean": 7.16
         },
         {
-          "variant": "sft",
+          "variant": "sft_clean",
           "backend": "transformers",
-          "model": "checkpoints/sft_merged",
-          "n": 50,
-          "ex_pct": 86.0,
+          "model": "checkpoints/sft_clean_merged",
+          "n": 275,
+          "ex_pct": 93.45,
           "ex_ci95": [
-            76.0,
-            94.0
+            90.55,
+            96.36
           ],
           "format_pct": 100.0,
           "syntax_pct": 100.0,
           "read_only_pct": 100.0,
-          "schema_pct": 90.0,
+          "schema_pct": 98.55,
           "by_difficulty": {
             "easy": {
-              "n": 29,
-              "ex_pct": 100.0
+              "n": 151,
+              "ex_pct": 98.68
             },
             "hard": {
-              "n": 21,
-              "ex_pct": 66.67
+              "n": 124,
+              "ex_pct": 87.1
             }
           },
           "failure_buckets": {
-            "ORDER BY / LIMIT / column mismatch": 2,
-            "JOIN / multi-table logic error": 2,
-            "Hallucinated column or table": 1,
-            "Subquery / set-op logic error": 1,
-            "Syntax or ambiguity error": 1
-          },
-          "p50_latency_ms": 2452.99,
-          "p95_latency_ms": 3409.69,
-          "throughput_tps_mean": 2.27
-        },
-        {
-          "variant": "sft_grpo",
-          "backend": "transformers",
-          "model": "checkpoints/grpo_merged",
-          "n": 50,
-          "ex_pct": 84.0,
-          "ex_ci95": [
-            72.0,
-            94.0
-          ],
-          "format_pct": 100.0,
-          "syntax_pct": 100.0,
-          "read_only_pct": 100.0,
-          "schema_pct": 90.0,
-          "by_difficulty": {
-            "easy": {
-              "n": 29,
-              "ex_pct": 100.0
-            },
-            "hard": {
-              "n": 21,
-              "ex_pct": 61.9
-            }
-          },
-          "failure_buckets": {
-            "ORDER BY / LIMIT / column mismatch": 2,
-            "JOIN / multi-table logic error": 2,
+            "JOIN / multi-table logic error": 6,
+            "Hallucinated column or table": 5,
+            "ORDER BY / LIMIT / column mismatch": 3,
             "Subquery / set-op logic error": 2,
-            "Hallucinated column or table": 1,
-            "Syntax or ambiguity error": 1
+            "GROUP BY / HAVING / aggregation error": 1,
+            "Missed JOIN": 1
           },
-          "p50_latency_ms": 2564.92,
-          "p95_latency_ms": 3448.47,
-          "throughput_tps_mean": 2.21
+          "p50_latency_ms": 193.0,
+          "p95_latency_ms": 226.49,
+          "throughput_tps_mean": 7.39
         },
         {
-          "variant": "grpo_direct",
+          "variant": "sft_clean_grpo",
           "backend": "transformers",
-          "model": "checkpoints/rlvr_direct_merged",
-          "n": 50,
-          "ex_pct": 92.0,
+          "model": "checkpoints/grpo_clean_merged",
+          "n": 275,
+          "ex_pct": 93.82,
           "ex_ci95": [
-            84.0,
-            98.0
+            90.91,
+            96.73
           ],
           "format_pct": 100.0,
           "syntax_pct": 100.0,
           "read_only_pct": 100.0,
-          "schema_pct": 98.0,
+          "schema_pct": 98.55,
           "by_difficulty": {
             "easy": {
-              "n": 29,
-              "ex_pct": 100.0
+              "n": 151,
+              "ex_pct": 98.68
             },
             "hard": {
-              "n": 21,
-              "ex_pct": 80.95
+              "n": 124,
+              "ex_pct": 87.9
             }
           },
           "failure_buckets": {
-            "ORDER BY / LIMIT / column mismatch": 1,
-            "Hallucinated column or table": 1,
-            "Subquery / set-op logic error": 1,
-            "GROUP BY / HAVING / aggregation error": 1
+            "JOIN / multi-table logic error": 5,
+            "Hallucinated column or table": 5,
+            "ORDER BY / LIMIT / column mismatch": 3,
+            "Subquery / set-op logic error": 2,
+            "GROUP BY / HAVING / aggregation error": 1,
+            "Missed JOIN": 1
           },
-          "p50_latency_ms": 3458.97,
-          "p95_latency_ms": 4911.94,
-          "throughput_tps_mean": 2.12
+          "p50_latency_ms": 192.74,
+          "p95_latency_ms": 234.66,
+          "throughput_tps_mean": 7.42
         }
       ]
     }

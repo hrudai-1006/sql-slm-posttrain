@@ -1,4 +1,9 @@
 {
+  "train_files": [
+    "data/train_sft.jsonl",
+    "data/train_grpo.jsonl"
+  ],
+  "test_file": "data/test.jsonl",
   "train_examples": 1245,
   "test_examples": 275,
   "train_dbs": 60,

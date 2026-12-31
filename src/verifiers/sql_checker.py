@@ -262,6 +262,22 @@ def schema_valid(sql: str, ddl: str) -> bool:
             # Unqualified column may be a real column, SELECT alias, or CTE/subquery output.
             if cname in all_cols or cname in output_aliases:
                 continue
+            # SQLite accepts double-quoted string literals (e.g., WHERE country = "France"),
+            # which sqlglot parses as quoted unqualified Column nodes on comparison RHS.
+            if isinstance(col.this, exp.Identifier) and col.this.quoted:
+                parent = col.parent
+                if (
+                    isinstance(
+                        parent,
+                        exp.EQ | exp.NEQ | exp.GT | exp.GTE | exp.LT | exp.LTE | exp.Like | exp.ILike,
+                    )
+                    and col.arg_key == "expression"
+                ):
+                    continue
+                if isinstance(parent, exp.In) and col.arg_key == "expressions":
+                    continue
+                if isinstance(parent, exp.Between) and col.arg_key in ("low", "high"):
+                    continue
             if cte_names or derived_aliases:
                 # Could reference a computed column from a CTE/derived table.
                 continue

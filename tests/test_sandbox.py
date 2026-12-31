@@ -119,6 +119,9 @@ def test_schema_valid_aliases_cte_and_invalid():
     assert not schema_valid("SELECT foo FROM customers", ddl)
     assert not schema_valid("SELECT c.nonexistent FROM customers c", ddl)
     assert not schema_valid("SELECT * FROM missing_table", ddl)
+    # SQLite double-quoted string literal on RHS of comparison is valid, not a missing column.
+    assert schema_valid('SELECT name FROM customers WHERE city = "London"', ddl)
+    assert not schema_valid('SELECT "missing_col" FROM customers', ddl)
 
 
 def test_parse_sql_strips_think_and_fences():

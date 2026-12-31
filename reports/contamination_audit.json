@@ -1,4 +1,9 @@
 {
+  "train_files": [
+    "data/spider_train_sft_clean.jsonl",
+    "data/spider_train_grpo_clean.jsonl"
+  ],
+  "test_file": "data/spider_test.jsonl",
   "train_examples": 5054,
   "test_examples": 956,
   "train_dbs": 107,
